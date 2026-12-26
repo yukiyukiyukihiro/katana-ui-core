@@ -1,0 +1,130 @@
+name: Run platform checks and packaging
+description: Run platform checks and packaging for the checked-out candidate
+inputs:
+  platform:
+    description: OS label for this matrix leg
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Decide whether this runner can reuse prior CI evidence
+      id: reuse
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if ! ${{ runner.os == 'Windows' && 'python' || 'python3' }} scripts/release/ci_head_reuse.py --repository "${{ github.repository }}" --head-sha "${{ github.event.pull_request.head.sha }}" --tested-sha "${{ github.sha }}" --pr-number "${{ github.event.pull_request.number }}" --workflow .github/workflows/test-and-build.yml --runner "${{ inputs.platform }}" --github-output "$GITHUB_OUTPUT"; then
+          echo "reuse=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Cache Rust build outputs
+      if: steps.reuse.outputs.reuse != 'true'
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        shared-key: ci-${{ inputs.platform }}-stable-default
+
+    - name: Install cargo-llvm-cov
+      if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'ubuntu-24.04'
+      uses: taiki-e/install-action@25b140e6695dfb697fa2c3fd8e6ac3e727abcb89 # cargo-llvm-cov
+
+    - name: Install headless display
+      if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'ubuntu-24.04'
+      shell: bash
+      run: bash scripts/ci/install-headless-display.sh
+
+    - name: Install ffmpeg on Ubuntu
+      if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'ubuntu-24.04'
+      shell: bash
+      run: bash scripts/ci/install-ffmpeg.sh
+
+    - name: Install ffmpeg on macOS
+      if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'macos-latest'
+      shell: bash
+      run: brew install ffmpeg
+
+    - name: Install ffmpeg on Windows
+      if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'windows-latest'
+      shell: pwsh
+      run: choco install ffmpeg --yes --no-progress
+
+    - name: Install just
+      if: steps.reuse.outputs.reuse != 'true' && inputs.platform != 'windows-latest'
+      uses: taiki-e/install-action@eab514b2fc3c724850719e922b511e378a80343b # just
+
+    - name: Install just on Windows
+      if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'windows-latest'
+      shell: pwsh
+      run: cargo install just --locked --jobs 2
+
+    - name: Install ast-lint
+      if: steps.reuse.outputs.reuse != 'true' && steps.reuse.outputs.mac_contracts != 'true' && inputs.platform != 'windows-latest'
+      shell: bash
+      run: just ast-lint-install
+
+    - name: Check types
+      if: steps.reuse.outputs.reuse != 'true' && (inputs.platform != 'ubuntu-24.04' || !startsWith(github.head_ref, 'release/v'))
+      shell: bash
+      run: just check-types
+
+    - name: Verify registry-safe raster host
+      if: steps.reuse.outputs.reuse != 'true' && steps.reuse.outputs.mac_contracts != 'true' && inputs.platform != 'windows-latest'
+      shell: bash
+      run: just raster-host-contract
+
+    - name: Check formatting
+      if: steps.reuse.outputs.reuse != 'true' && steps.reuse.outputs.mac_contracts != 'true' && inputs.platform != 'windows-latest' && (inputs.platform != 'ubuntu-24.04' || !startsWith(github.head_ref, 'release/v'))
+      shell: bash
+      run: just fmt-check
+
+    - name: Run Windows format check
+      if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'windows-latest'
+      shell: bash
+      run: cargo fmt --all -- --check
+
+    - name: Run linter
+      if: steps.reuse.outputs.reuse != 'true' && inputs.platform != 'windows-latest' && (inputs.platform != 'ubuntu-24.04' || !startsWith(github.head_ref, 'release/v'))
+      shell: bash
+      run: just lint
+
+    - name: Check UI boundaries and isolated regression tests
+      if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'ubuntu-24.04' && !startsWith(github.head_ref, 'release/v')
+      shell: bash
+      run: just ui-separation-contract
+
+    - name: Run AST linter
+      if: steps.reuse.outputs.reuse != 'true' && steps.reuse.outputs.mac_contracts != 'true' && inputs.platform != 'windows-latest' && (inputs.platform != 'ubuntu-24.04' || !startsWith(github.head_ref, 'release/v'))
+      shell: bash
+      run: just ast-lint
+
+    - name: Run tests
+      if: steps.reuse.outputs.reuse != 'true' && (inputs.platform != 'ubuntu-24.04' || !startsWith(github.head_ref, 'release/v'))
+      shell: bash
+      run: just unit-test
+
+    - name: Verify native tool packaging on Windows
+      if: inputs.platform == 'windows-latest' && startsWith(github.head_ref, 'release/v')
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        cargo build -p katana-ui-core -p katana-ui-core-native-ime-evidence --features katana-ui-core/native-ime-evidence --locked
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        New-Item -ItemType Directory -Force target/release | Out-Null
+        Copy-Item target/debug/katana-ui-core-native-ime-evidence.exe target/release/
+        Copy-Item target/debug/kuc-native-ime-verify.exe target/release/
+        python scripts/release/package-native-ime-tools.py --output "$env:RUNNER_TEMP/native-ime-package" --sha "$env:GITHUB_SHA"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    - name: Check storybook
+      if: steps.reuse.outputs.reuse != 'true' && inputs.platform != 'windows-latest'
+      shell: bash
+      run: just storybook-check
+
+    - name: Run coverage
+      # WHY: release PR は release-preflight の release-check が同じ strict coverage を実行する。
+      if: >-
+        steps.reuse.outputs.reuse != 'true' && inputs.platform == 'ubuntu-24.04' &&
+        !startsWith(github.head_ref, 'release/v')
+      env:
+        KUC_COVERAGE_EPHEMERAL_CLEANUP: "1"
+      shell: bash
+      run: just coverage

@@ -102,8 +102,11 @@ pub(in crate::visual) fn render_frame_for_scale(
 }
 
 pub(in crate::visual) fn storybook_scale_factor() -> f32 {
-    let value = env::var(STORYBOOK_SCALE_ENV).ok();
-    resolve_storybook_scale_factor(value.as_deref(), default_storybook_scale_factor())
+    let value = env::var_os(STORYBOOK_SCALE_ENV);
+    resolve_storybook_scale_factor(
+        value.as_deref().and_then(std::ffi::OsStr::to_str),
+        default_storybook_scale_factor(),
+    )
 }
 
 fn resolve_storybook_scale_factor(value: Option<&str>, default: f32) -> f32 {
@@ -113,9 +116,8 @@ fn resolve_storybook_scale_factor(value: Option<&str>, default: f32) -> f32 {
 }
 
 pub(in crate::visual) fn parse_storybook_scale_factor(value: &str) -> Option<f32> {
-    let scale = value.parse::<u32>().ok()?;
-    match scale {
-        1 | 2 => Some(scale as f32),
+    match value.parse::<u32>() {
+        Ok(scale @ (1 | 2)) => Some(scale as f32),
         _ => None,
     }
 }

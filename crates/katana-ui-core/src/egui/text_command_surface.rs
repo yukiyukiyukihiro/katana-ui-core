@@ -1,7 +1,6 @@
 //! KUC-owned root composition for a text surface and its generic command chrome.
 
-pub(crate) mod accesskit_evidence;
-pub(crate) mod accesskit_projection;
+mod accesskit_evidence;
 mod artifact;
 mod breadcrumb_render;
 mod composition;

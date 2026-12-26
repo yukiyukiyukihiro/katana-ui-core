@@ -85,7 +85,7 @@ fn publish_control_accesskit(
             !spec.enabled,
             bounds,
             control_id,
-            crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::SearchControl,
+            crate::egui::accesskit_frame::AccessKitTargetClass::SearchControl,
         );
     } else {
         ui.ctx().accesskit_node_builder(response.id, |node| {

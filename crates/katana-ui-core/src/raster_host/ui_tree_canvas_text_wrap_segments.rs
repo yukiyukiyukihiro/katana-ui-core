@@ -42,11 +42,7 @@ pub(super) fn span_segments_with_source_metadata(span: &UiTextSpan) -> Vec<Sourc
             previous_source_character_was_carriage_return = false;
             source_has_prior_character = true;
         } else {
-            if current.is_empty() {
-                current.push_str(&pending_space);
-                pending_space.clear();
-            }
-            current.push(character);
+            append_non_whitespace(&mut current, &mut pending_space, character);
             previous_source_character_was_carriage_return = false;
             source_has_prior_character = true;
         }
@@ -63,6 +59,14 @@ pub(super) fn span_segments_with_source_metadata(span: &UiTextSpan) -> Vec<Sourc
         );
     }
     segments
+}
+
+fn append_non_whitespace(current: &mut String, pending_space: &mut String, character: char) {
+    if current.is_empty() {
+        current.push_str(pending_space);
+        pending_space.clear();
+    }
+    current.push(character);
 }
 
 fn push_separator(

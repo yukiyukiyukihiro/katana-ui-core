@@ -5,6 +5,8 @@ mod fake_ffmpeg;
 mod ffmpeg;
 mod process;
 #[cfg(test)]
+pub(crate) mod test_temp;
+#[cfg(test)]
 mod tests;
 mod types;
 mod validation;

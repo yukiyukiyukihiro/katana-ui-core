@@ -113,7 +113,16 @@ impl EguiDiagnosticsListAdapter {
                 egui::Sense::hover()
             },
         );
-        DiagnosticsAccessibility::publish_accessibility_with_enabled(ui, response.id, bounds, label, egui::accesskit::Role::Button, identity, crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::DiagnosticsFix, action.is_some() && ui.is_enabled() && response.enabled());
+        DiagnosticsAccessibility::publish_accessibility_with_enabled(
+            ui,
+            response.id,
+            bounds,
+            label,
+            egui::accesskit::Role::Button,
+            identity,
+            crate::egui::accesskit_frame::AccessKitTargetClass::DiagnosticsFix,
+            action.is_some() && ui.is_enabled() && response.enabled(),
+        );
         let keyboard = ui.is_enabled()
             && response.enabled()
             && response.has_focus()

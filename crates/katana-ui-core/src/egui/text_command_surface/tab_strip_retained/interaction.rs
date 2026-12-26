@@ -1,6 +1,6 @@
 use super::{
-    TabStripProposal, TabStripProposalOperation, TabStripRetainedError, TabStripRetainedState,
-    publish_labeled_button_accesskit,
+    AccessKitEvidenceLedger, TabStripProposal, TabStripProposalOperation, TabStripRetainedError,
+    TabStripRetainedState,
 };
 
 impl TabStripRetainedState {
@@ -38,14 +38,14 @@ impl TabStripRetainedState {
         let Some((bounds, label, disabled)) = self.routes.route_for_response(response_id) else {
             return;
         };
-        publish_labeled_button_accesskit(
+        AccessKitEvidenceLedger::publish_labeled_button_accesskit(
             ui,
             response_id,
             label,
             disabled,
             *bounds,
             "tab-strip-control",
-            crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::TabStripControl,
+            crate::egui::accesskit_frame::AccessKitTargetClass::TabStripControl,
         );
     }
 

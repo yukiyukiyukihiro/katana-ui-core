@@ -37,13 +37,11 @@ pub(super) fn attrs_for_span<'a>(
             },
             ResolvedTextFace::weight,
         )))
-        .style(selected_face.map_or_else(
-            || {
-                if style.italic {
-                    FontStyle::Italic
-                } else {
-                    FontStyle::Normal
-                }
+        .style(selected_face.map_or(
+            if style.italic {
+                FontStyle::Italic
+            } else {
+                FontStyle::Normal
             },
             ResolvedTextFace::style,
         ))

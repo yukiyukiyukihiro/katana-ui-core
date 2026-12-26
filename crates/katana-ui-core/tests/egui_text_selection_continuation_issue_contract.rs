@@ -48,9 +48,7 @@ fn full_root_selection_continuation_handles_empty_short_and_trailing_lines_with_
                 .expect("geometry");
             let mut completed = false;
             for step in 0..5 {
-                if synchronize {
-                    fixture.synchronize();
-                }
+                synchronize.then(|| fixture.synchronize());
                 let mut input = egui::RawInput::default();
                 continuation
                     .apply_to_raw_input_once(&mut input)
@@ -60,15 +58,15 @@ fn full_root_selection_continuation_handles_empty_short_and_trailing_lines_with_
                     Err(KucTextSelectionContinuationError::AlreadyApplied)
                 ));
                 let frame = fixture.frame(&context, input);
-                match continuation.advance(frame.interaction_locator()) {
-                    Ok(Some(next)) => continuation = next,
-                    Ok(None) => {
-                        assert_eq!(step, 4);
-                        completed = true;
-                        break;
-                    }
-                    Err(error) => panic!("step {step}, sync={synchronize}: {error:?}"),
-                }
+                let advanced = continuation
+                    .advance(frame.interaction_locator())
+                    .unwrap_or_else(|error| panic!("step {step}, sync={synchronize}: {error:?}"));
+                let Some(next) = advanced else {
+                    assert_eq!(step, 4);
+                    completed = true;
+                    break;
+                };
+                continuation = next;
             }
             assert!(completed);
             assert_ne!(fixture.selection.get().0, fixture.selection.get().1);

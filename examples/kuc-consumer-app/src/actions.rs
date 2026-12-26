@@ -74,7 +74,7 @@ impl ConsumerApp {
 
     pub fn add_tab(&mut self, id: &str, title: &str) -> Vec<CloseableTabStripEvent> {
         self.tabs.apply_action(CloseableTabStripAction::AddTab {
-            tab: CloseableTab::new(id, title).svg_icon(fixtures::doc_icon()),
+            tab: CloseableTab::new(id, title).svg_icon(fixtures::Fixtures::doc_icon()),
             activate: true,
         })
     }
@@ -83,7 +83,7 @@ impl ConsumerApp {
         self.tabs.apply_action(CloseableTabStripAction::AddTab {
             tab: CloseableTab::new(id, title)
                 .closeable(false)
-                .svg_icon(fixtures::doc_icon()),
+                .svg_icon(fixtures::Fixtures::doc_icon()),
             activate: true,
         })
     }

@@ -15,6 +15,8 @@ from cases_strict_coverage_measure.serial_baseline_workflow_contract_tests impor
 check_measurement_results(measure, complete)
 
 workflow = WORKFLOW.read_text(encoding="utf-8")
+assert "run: bash scripts/coverage/measure-fixed-source.sh" in workflow
+measure_source = (ROOT / "scripts/coverage/measure-fixed-source.sh").read_text(encoding="utf-8")
 
 assert "contains(github.event.pull_request.labels.*.name, 'coverage-benchmark')" in workflow
 
@@ -26,13 +28,13 @@ coverage_script = strict_source(ROOT / "scripts/run-strict-coverage.sh")
 
 assert 'tee "${coverage_diagnostics_dir}/kuc-workspace-coverage-missing-lines.txt"' in coverage_script
 
-assert "python3 scripts/coverage/measure-strict-coverage.py" in workflow
+assert "python3 scripts/coverage/measure-strict-coverage.py" in measure_source
 
-assert "tmp/v072_strict_coverage_measure.py" not in workflow.split("run: |", 1)[1]
+assert "tmp/v072_strict_coverage_measure.py" not in workflow + measure_source
 
-assert 'git fetch --no-tags origin "${source_sha}"' in workflow
+assert 'git fetch --no-tags origin "${source_sha}"' in measure_source
 
-assert '--replicates 1' in workflow
+assert '--replicates 1' in measure_source
 
 tool = read_support(TOOL, "measure_strict_coverage_support")
 

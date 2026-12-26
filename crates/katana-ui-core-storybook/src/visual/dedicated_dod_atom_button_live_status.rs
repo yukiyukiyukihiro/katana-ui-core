@@ -120,3 +120,7 @@ pub(super) const fn status_rows_start_x_for_test() -> usize {
 pub(super) const fn status_rows_bottom_for_test() -> usize {
     STATUS_Y + STATUS_ROW_COUNT * STATUS_HEIGHT + (STATUS_ROW_COUNT - 1) * STATUS_GAP
 }
+
+#[cfg(test)]
+#[path = "dedicated_dod_atom_button_live_status/tests.rs"]
+mod tests;

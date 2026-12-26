@@ -10,9 +10,9 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CANONICAL_ORIGINS = {
-    "https://github.com/HiroyukiFuruno/katana-ui-core",
-    "git@github.com:HiroyukiFuruno/katana-ui-core",
-    "ssh://git@github.com/HiroyukiFuruno/katana-ui-core",
+    f"{prefix}{owner}/katana-ui-core"
+    for prefix in ("https://github.com/", "git@github.com:", "ssh://git@github.com/")
+    for owner in ("yukiyukiyukihiro", "HiroyukiFuruno")
 }
 
 
@@ -24,13 +24,15 @@ def raw_output(*command: str) -> str:
     return subprocess.check_output(command, cwd=REPO_ROOT, text=True)
 
 
-def is_canonical_release_repository() -> bool:
+def is_canonical_release_repository(destination: str = "") -> bool:
     try:
         branch = output("git", "branch", "--show-current")
         origin = output("git", "remote", "get-url", "origin")
     except subprocess.CalledProcessError:
         return False
-    return branch.startswith("release/") and origin.removesuffix(".git") in CANONICAL_ORIGINS
+    return branch.startswith("release/") and all(
+        url.removesuffix(".git") in CANONICAL_ORIGINS for url in (origin, destination or origin)
+    )
 
 
 def has_only_staged_changes() -> bool:
@@ -85,6 +87,8 @@ def scope() -> str:
 
 
 def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "--canonical":
+        return 0 if is_canonical_release_repository(sys.argv[2]) else 1
     if len(sys.argv) == 1:
         print(scope())
         return 0

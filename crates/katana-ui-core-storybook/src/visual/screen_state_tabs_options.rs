@@ -99,11 +99,34 @@ fn state_for_setting(setting: &str) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use super::{state_for_setting, value_for_setting};
+    use super::{TabsScreenState, state_for_setting, value_for_setting};
+    use crate::test_assert::KucTestExpect;
+
+    #[test]
+    fn active_scroll_reports_follow_mode() {
+        assert_eq!("follow", value_for_setting("tabs.active_scroll"));
+        assert_eq!(
+            "tabs.active_scroll=follow",
+            state_for_setting("tabs.active_scroll")
+        );
+    }
 
     #[test]
     fn unknown_tab_setting_uses_changed_fallbacks() {
         assert_eq!("changed", value_for_setting("unknown"));
         assert_eq!("changed", state_for_setting("unknown"));
+    }
+
+    #[test]
+    fn group_options_update_group_state_and_contract_label() {
+        let mut state = TabsScreenState::default();
+
+        let update = state
+            .apply_contract_option("tabs.group_collapsed")
+            .kuc_expect("group collapse option should produce an update");
+
+        assert!(state.groups[0].collapsed);
+        assert_eq!("tabs.group=collapsed", update.state);
+        assert_eq!("true", update.value);
     }
 }

@@ -39,7 +39,7 @@ kuc-guardrails:
       receipt) just kuc-guardrails-receipt ;;
       *) echo "KUC guardrails: invalid requested scope '$requested_scope'." >&2; exit 1 ;;
     esac
-kuc-guardrails-full: consumer-app-contract
+kuc-guardrails-full: consumer-app-contract ui-separation-contract
     python3 scripts/hooks/test_docs_scope.py
     python3 scripts/test_cargo_guard.py
     python3 scripts/test_resource_admission.py

@@ -92,16 +92,20 @@ class ReleaseDocumentsUseVerifiedJustEntrypointsMethods:
         self.assertIn("release-verify: check coverage", justfile)
         self.assertIn("check: fmt-check ast-lint check-types lint unit-test", justfile)
         self.assertIn("run: just VERSION=", preflight)
+        platform = "matrix.os"
+        if "uses: ./.github/actions/test-matrix" in ci:
+            self.assertIn("platform: ${{ matrix.os }}", ci)
+            platform = "inputs.platform"
         for name in ("Check types", "Check formatting", "Run linter", "Run AST linter", "Run tests"):
             step = ci.split(f"      - name: {name}\n", 1)[1].split("      - name:", 1)[0]
-            self.assertIn("matrix.os != 'ubuntu-24.04' || !startsWith(github.head_ref, 'release/v')", step)
+            self.assertIn(f"{platform} != 'ubuntu-24.04' || !startsWith(github.head_ref, 'release/v')", step)
         for key in ("CARGO_INCREMENTAL", "CARGO_PROFILE_DEV_DEBUG", "CARGO_PROFILE_TEST_DEBUG"):
             self.assertEqual(
                 next(line.strip() for line in ci.splitlines() if line.strip().startswith(key + ":")),
                 next(line.strip() for line in preflight.splitlines() if line.strip().startswith(key + ":")),
             )
         packaging = ci.split("      - name: Verify native tool packaging on Windows\n", 1)[1].split("      - name:", 1)[0]
-        self.assertIn("matrix.os == 'windows-latest'", packaging)
+        self.assertIn(f"{platform} == 'windows-latest'", packaging)
         self.assertIn("scripts/release/package-native-ime-tools.py", packaging)
         self.assertIn("target/debug/katana-ui-core-native-ime-evidence.exe", packaging)
         self.assertIn("target/debug/kuc-native-ime-verify.exe", packaging)
@@ -120,7 +124,8 @@ class ReleaseDocumentsUseVerifiedJustEntrypointsMethods:
         self.assertIn("$env:GITHUB_PATH", setup)
         self.assertIn("Git\\bin", setup)
         install = ci.split("      - name: Install just on Windows\n", 1)[1].split("      - name:", 1)[0]
-        self.assertIn("matrix.os == 'windows-latest'", install)
+        self.assertIn("platform: ${{ matrix.os }}", ci)
+        self.assertIn("inputs.platform == 'windows-latest'", install)
         self.assertIn("cargo install just --locked --jobs 2", install)
         native = preflight.split("      - name: Build release native producer and verifier\n", 1)[1].split("      - name:", 1)[0]
         self.assertIn('shell_path="$BASH"', native)

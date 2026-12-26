@@ -1,4 +1,4 @@
-use crate::egui::text_command_surface::accesskit_evidence::publish_labeled_button_accesskit as publish_generic_labeled_button_accesskit;
+use crate::egui::accesskit_frame::AccessKitEvidenceLedger;
 use crate::molecule::command_chrome::{
     CommandChromeAction, CommandChromeToolbar, CommandChromeToolbarAction,
     CommandChromeToolbarEvent,
@@ -25,7 +25,7 @@ pub(super) fn publish_button_accesskit(
     id: egui::Id,
     action: &CommandChromeAction,
     bounds: UiRect,
-    target_class: crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass,
+    target_class: crate::egui::accesskit_frame::AccessKitTargetClass,
 ) {
     let label = action
         .accessibility_label_model()
@@ -49,9 +49,9 @@ pub(super) fn publish_labeled_button_accesskit(
     disabled: bool,
     bounds: UiRect,
     target_identity: &str,
-    target_class: crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass,
+    target_class: crate::egui::accesskit_frame::AccessKitTargetClass,
 ) {
-    publish_generic_labeled_button_accesskit(
+    AccessKitEvidenceLedger::publish_labeled_button_accesskit(
         ui,
         id,
         label,

@@ -1,3 +1,4 @@
+use super::super::KucOrderedHistoryPortError;
 use crate::egui::text_surface::OrderedKeyboardInput;
 use crate::text_surface::{TextSurface, TextSurfaceEvent, TextSurfaceHistoryOperation};
 
@@ -32,39 +33,61 @@ impl OrderedKeyboardInput for OrderedHistoryInput<'_> {
             surface,
         );
         let request = super::super::KucOrderedHistoryRequest::new(operation, delivery);
-        let Ok(Some(mut response)) =
-            self.port
+        /* WHY: 失効・消費済みの履歴キーを通常の編集入力として再配送しない。 */
+        let mut response =
+            match self
+                .port
                 .resolve_at_boundary(request, preceding_events, selection.as_ref())
-        else {
-            return true;
+            {
+                Ok(Some(response)) => response,
+                Ok(None) => return true,
+                Err(KucOrderedHistoryPortError::StaleRequest)
+                | Err(KucOrderedHistoryPortError::ResponseReused) => return true,
+            };
+        let (presentation, selection) = match response.take_once() {
+            Ok(value) => value,
+            Err(KucOrderedHistoryPortError::StaleRequest)
+            | Err(KucOrderedHistoryPortError::ResponseReused) => return true,
         };
-        let Ok((presentation, selection)) = response.take_once() else {
-            return true;
-        };
-        if !super::super::host_root::OrderedHistorySelection::is_applicable(
-            &selection,
+        if apply_history_selection(
+            surface,
             self.selection_root,
             self.selection_visible,
-            surface,
-            &presentation,
+            &selection,
+            presentation,
         ) {
-            return true;
-        }
-        let _ = surface.synchronize_presentation(presentation);
-        if super::super::host_root::OrderedHistorySelection::apply(
-            &selection,
-            self.selection_root,
-            self.selection_visible,
-            surface,
-        )
-        .is_ok()
-        {
             *self.changed = true;
         }
         true
     }
 
     fn after(&mut self, _: &TextSurface, _: &[TextSurfaceEvent]) {}
+}
+
+fn apply_history_selection(
+    surface: &mut TextSurface,
+    selection_root: &std::sync::Arc<()>,
+    selection_visible: bool,
+    selection: &super::super::host_root::KucUiSelectionRestoreRequest,
+    presentation: crate::text_surface::TextSurfacePresentation,
+) -> bool {
+    if !super::super::host_root::OrderedHistorySelection::is_applicable(
+        selection,
+        selection_root,
+        selection_visible,
+        surface,
+        &presentation,
+    ) {
+        return false;
+    }
+    surface.synchronize_presentation(presentation);
+    super::super::host_root::OrderedHistorySelection::apply(
+        selection,
+        selection_root,
+        selection_visible,
+        surface,
+    )
+    .is_ok()
 }
 
 fn history_operation(event: &egui::Event) -> Option<TextSurfaceHistoryOperation> {

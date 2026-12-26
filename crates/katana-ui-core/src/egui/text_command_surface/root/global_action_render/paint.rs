@@ -1,4 +1,4 @@
-use super::super::super::accesskit_evidence::{self, AccessKitTargetClass};
+use crate::egui::accesskit_frame::{self, AccessKitTargetClass};
 use crate::egui::command_chrome::CommandChromePaintStyle;
 use crate::egui::tab_strip_paint::{
     TabStripPaintOperation, TabStripPaintOperationKind, TabStripPaintTexture,
@@ -52,7 +52,7 @@ pub(super) fn paint_row(
         texture,
         logical_texture_size,
     );
-    accesskit_evidence::publish_labeled_button_accesskit(
+    accesskit_frame::AccessKitEvidenceLedger::publish_labeled_button_accesskit(
         ui,
         response_id,
         label,

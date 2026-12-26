@@ -1,0 +1,43 @@
+name: Build and archive immutable tools
+description: Build and archive immutable tools for the checked-out candidate
+inputs:
+  platform:
+    description: OS label for this matrix leg
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Install Linux GUI headers
+      if: inputs.platform == 'ubuntu-24.04'
+      shell: bash
+      run: bash recovery-tools/scripts/ci/install-headless-display.sh
+
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      with:
+        toolchain: stable
+
+    - name: Cache cargo
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        workspaces: release-source
+        shared-key: recover-v070-native-tools-${{ inputs.platform }}
+
+    - name: Build immutable native producer and verifier
+      working-directory: release-source
+      shell: bash
+      run: cargo build --release -p katana-ui-core -p katana-ui-core-native-ime-evidence --features katana-ui-core/native-ime-evidence --locked
+
+    - name: Package tools with UTF-8-safe recovery tooling
+      id: package
+      shell: bash
+      working-directory: release-source
+      run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} ../recovery-tools/scripts/release/package-native-ime-tools.py --output artifacts --sha "${RECOVERY_SOURCE_SHA}"
+
+    - name: Store immutable native tool archives
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: recover-v070-native-ime-tools-${{ inputs.platform }}
+        path: release-source/artifacts/*.zip
+        if-no-files-found: error
+        archive: true

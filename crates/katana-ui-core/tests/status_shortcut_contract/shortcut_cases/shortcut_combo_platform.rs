@@ -1,21 +1,20 @@
 use super::*;
 
 #[test]
-fn shortcut_combo_serializes_and_renders_platform_display() {
+fn shortcut_combo_serializes_and_renders_platform_display() -> Result<(), serde_json::Error> {
     let combo = KeyCombo::new(KeyModifiers::command_shift(), KeyKind::Char('p'));
     let value =
         ShortcutCombo::new("Palette", combo.clone()).platform_display(ShortcutPlatform::MacOS);
-    let encoded = serde_json::to_string(&combo);
-    let decoded = encoded
-        .ok()
-        .and_then(|it| serde_json::from_str::<KeyCombo>(&it).ok());
+    let encoded = serde_json::to_string(&combo)?;
+    let decoded = serde_json::from_str::<KeyCombo>(&encoded)?;
 
-    assert_eq!(Some(combo), decoded);
+    assert_eq!(combo, decoded);
     assert_eq!("⌘⇧P", value.visual_text(RuntimePlatform::MacOS));
     assert_eq!(
         "Command + Shift + P",
         value.accessibility_text(RuntimePlatform::MacOS)
     );
+    Ok(())
 }
 
 #[test]

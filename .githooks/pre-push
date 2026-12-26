@@ -66,9 +66,12 @@ fi
 
 echo "KUC pre-push guard: confirmation present; running release boundary guard."
 branch="$(git branch --show-current)"
-origin_url="$(git remote get-url origin 2>/dev/null || true)"
+canonical=false
+if [[ "${1:-}" == origin ]] && python3 scripts/hooks/pre_commit_scope.py --canonical "${2:-}"; then
+  canonical=true
+fi
 validation_scope="full"
-if [[ "${1:-}" == "origin" ]] && [[ "$branch" == release/ci-?* || "$branch" == release/recovery-?* ]] && [[ "$origin_url" =~ ^(https://github\.com/HiroyukiFuruno/katana-ui-core(\.git)?|git@github\.com:HiroyukiFuruno/katana-ui-core\.git|ssh://git@github\.com/HiroyukiFuruno/katana-ui-core\.git)$ ]] && [[ -z "$(git status --porcelain)" ]] && single_head_update_matches_branch && origin_master_is_current; then
+if [[ "${1:-}" == "origin" ]] && [[ "$branch" == release/ci-?* || "$branch" == release/recovery-?* ]] && [[ "$canonical" == true ]] && [[ -z "$(git status --porcelain)" ]] && single_head_update_matches_branch && origin_master_is_current; then
   base="$(git rev-parse --verify refs/remotes/origin/master^{commit} 2>/dev/null || true)"
   head="$(git rev-parse HEAD)"
   classified="$(python3 scripts/release/validation_scope.py --base "$base" --head "$head" 2>/dev/null || true)"
@@ -77,11 +80,11 @@ if [[ "${1:-}" == "origin" ]] && [[ "$branch" == release/ci-?* || "$branch" == r
   fi
 fi
 
-if [[ "$validation_scope" == "full" ]] && [[ "${1:-}" == "origin" ]] && [[ "$branch" == release/v?* ]] && [[ "$origin_url" =~ ^(https://github\.com/HiroyukiFuruno/katana-ui-core(\.git)?|git@github\.com:HiroyukiFuruno/katana-ui-core\.git|ssh://git@github\.com/HiroyukiFuruno/katana-ui-core\.git)$ ]] && [[ -z "$(git status --porcelain)" ]] && single_head_update_matches_branch && origin_master_is_current && local_receipt_is_accepted; then
+if [[ "$validation_scope" == "full" ]] && [[ "${1:-}" == "origin" ]] && [[ "$branch" == release/v?* ]] && [[ "$canonical" == true ]] && [[ -z "$(git status --porcelain)" ]] && single_head_update_matches_branch && origin_master_is_current && local_receipt_is_accepted; then
   validation_scope="receipt"
 fi
 
-if [[ "$validation_scope" == "full" ]] && [[ "${1:-}" == "origin" ]] && [[ "$branch" == release/v?* ]] && [[ "$origin_url" =~ ^(https://github\.com/HiroyukiFuruno/katana-ui-core(\.git)?|git@github\.com:HiroyukiFuruno/katana-ui-core\.git|ssh://git@github\.com/HiroyukiFuruno/katana-ui-core\.git)$ ]] && [[ -z "$(git status --porcelain)" ]] && single_head_update_matches_branch && origin_master_is_current && full_guard_receipt_is_accepted; then
+if [[ "$validation_scope" == "full" ]] && [[ "${1:-}" == "origin" ]] && [[ "$branch" == release/v?* ]] && [[ "$canonical" == true ]] && [[ -z "$(git status --porcelain)" ]] && single_head_update_matches_branch && origin_master_is_current && full_guard_receipt_is_accepted; then
   validation_scope="full-receipt"
 fi
 

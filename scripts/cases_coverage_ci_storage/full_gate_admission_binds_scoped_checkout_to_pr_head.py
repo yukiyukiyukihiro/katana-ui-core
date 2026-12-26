@@ -1,4 +1,5 @@
 from __future__ import annotations
+from ci.workflow_source import workflow_source
 import json
 import os
 from pathlib import Path
@@ -89,7 +90,7 @@ class FullGateAdmissionBindsScopedCheckoutToPrHeadMethods:
 
     def test_host_debug_storage_budget_does_not_change_container_coverage_profile(self) -> None:
         for workflow in (RELEASE_PREFLIGHT, REPO / ".github/workflows/release.yml"):
-            source = workflow.read_text()
+            source = workflow_source(workflow)
             self.assertIn("CARGO_PROFILE_DEV_DEBUG: line-tables-only", source)
             self.assertIn("CARGO_PROFILE_TEST_DEBUG: line-tables-only", source)
         container = (REPO / "scripts/coverage/run-container.sh").read_text()

@@ -15,7 +15,7 @@ pub(in super::super) fn publish_accesskit(
     if let Some(node) =
         build_text_input_node(ui, root_id, record, layout, placeholder, single_line, &runs)
     {
-        crate::egui::text_command_surface::accesskit_evidence::record_text_input_node(
+        crate::egui::accesskit_frame::AccessKitEvidenceLedger::record_text_input_node(
             ui.ctx(),
             node,
         );
@@ -37,7 +37,7 @@ pub(super) fn build_text_input_node(
     placeholder: &str,
     single_line: bool,
     runs: &[TextRun],
-) -> Option<crate::egui::text_command_surface::accesskit_projection::AccessKitTextInputNode> {
+) -> Option<crate::egui::accesskit_frame::projection::AccessKitTextInputNode> {
     ui.ctx().accesskit_node_builder(root_id, |node| {
         let root = &record.frame.accessibility.root;
         node.set_role(if single_line {
@@ -65,7 +65,7 @@ pub(super) fn build_text_input_node(
         }
         let selection = text_selection(runs, record.frame.selection.range);
         node.set_text_selection(selection);
-        crate::egui::text_command_surface::accesskit_projection::AccessKitTextInputNode::from_accesskit_node(node)
+        crate::egui::accesskit_frame::projection::AccessKitTextInputNode::from_accesskit_node(node)
     })
 }
 

@@ -75,7 +75,7 @@ fn write_rejects_mismatched_decoded_frame_hashes() {
         |output| {
             let error = MotionArtifactWriter::new()
                 .write(
-                    &[first, second],
+                    &[first.artifact().clone(), second.artifact().clone()],
                     output,
                     MotionArtifactSettings::new(2, 2, 1),
                 )
@@ -99,12 +99,18 @@ fn write_opaque_success_and_frame_count_guard() {
     let mut sequence = OpaqueMotionReceiptSequence::new();
     assert!(
         sequence
-            .push("frame-000", OpaqueRootArtifactReceipt::from(first))
+            .push(
+                "frame-000",
+                OpaqueRootArtifactReceipt::from(first.artifact().clone()),
+            )
             .is_ok()
     );
     assert!(
         sequence
-            .push("frame-001", OpaqueRootArtifactReceipt::from(second))
+            .push(
+                "frame-001",
+                OpaqueRootArtifactReceipt::from(second.artifact().clone()),
+            )
             .is_ok()
     );
     with_fake_ffmpeg("#dimensions 0:2x1", |output| {
@@ -115,16 +121,18 @@ fn write_opaque_success_and_frame_count_guard() {
     });
 
     let empty = OpaqueMotionReceiptSequence::new();
+    let empty_output = tempfile_dir("motion-process-empty-output");
     assert!(matches!(
-        MotionArtifactWriter::new().write_opaque(&empty, std::env::temp_dir().as_path()),
+        MotionArtifactWriter::new().write_opaque(&empty, empty_output.as_path()),
         Err(MotionArtifactError::EmptySequence)
     ));
 
     let one = receipt("frame-000", 2, 1, &[255, 0, 0, 255, 0, 255, 0, 255]);
+    let frame_count_output = tempfile_dir("motion-process-frame-count-output");
     assert!(matches!(
         MotionArtifactWriter::new().write_full_root(
-            std::slice::from_ref(&one),
-            std::env::temp_dir().as_path(),
+            std::slice::from_ref(one.artifact()),
+            frame_count_output.as_path(),
             MotionArtifactSettings::new(2, 2, 1),
         ),
         Err(MotionArtifactError::FrameCount {
@@ -140,7 +148,7 @@ fn write_rejects_invalid_decode_evidence() {
     with_fake_ffmpeg("#dimensions 0:1x1", |output| {
         let error = MotionArtifactWriter::new()
             .write(
-                std::slice::from_ref(&frame),
+                std::slice::from_ref(frame.artifact()),
                 output,
                 MotionArtifactSettings::new(1, 2, 1),
             )

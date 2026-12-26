@@ -6,6 +6,9 @@ ROOT = Path(__file__).resolve().parents[2]
 REPOSITORY = "owner/repository"
 PR_NUMBER = 17
 CONFIGURATION_TESTS = (
+    ("hooks/test_file_length.py", ()),
+    ("hooks/file_length.py", ("--head",)),
+    ("test_workflow_actions.py", ()),
     ("test_ci_head_reuse.py", ()),
     ("test_metadata_attestation.py", ()),
     ("test_strict_coverage_measure.py", ()),

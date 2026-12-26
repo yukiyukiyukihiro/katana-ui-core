@@ -5,6 +5,29 @@ use katana_ui_core::molecule::{
 };
 
 #[test]
+fn expanding_two_blocks_then_collapsing_restores_the_last_expansion() {
+    let first = CollapsedBlock {
+        start_line: 2,
+        line_count: 3,
+    };
+    let second = CollapsedBlock {
+        start_line: 9,
+        line_count: 4,
+    };
+    let mut diff = CodeDiff::new("Diff")
+        .collapsed_block(first)
+        .collapsed_block(second);
+    let toggle = UiAction::code_diff_expand(diff.state_id().clone());
+    assert!(diff.apply_action(&toggle).handled);
+    assert_eq!(diff.collapsed_blocks(), &[second]);
+    assert!(diff.apply_action(&toggle).handled);
+    assert_eq!(diff.expanded_blocks(), &[first, second]);
+    assert!(diff.apply_action(&toggle).handled);
+    assert_eq!(diff.expanded_blocks(), &[first]);
+    assert_eq!(diff.collapsed_blocks(), &[second]);
+}
+
+#[test]
 fn code_diff_updates_mode_direction_collapse_and_scroll_sync_from_actions() {
     let mut diff = CodeDiff::new("Diff")
         .mode(CodeDiffMode::Inline)

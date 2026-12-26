@@ -67,6 +67,20 @@ def local_context(repo: Path) -> dict[str, object]:
         "python": sys.version.split()[0],
         "python_executable": file_identity(Path(sys.executable), "Python executable"),
         "tools": {tool: command_identity(tool) for tool in ENVIRONMENT_TOOLS},
+        **cargo_context(repo),
+    }
+
+
+def cargo_context(repo: Path) -> dict[str, object]:
+    # CI で検査を選ぶ段階では、ローカル専用のツールはまだ導入されていない。
+    overrides = {
+        name: value for name, value in os.environ.items()
+        if name.startswith(("CARGO_BUILD_", "CARGO_TARGET_", "CARGO_PROFILE_"))
+        and name not in ENVIRONMENT_VALUE_VARIABLES
+    }
+    return {
+        "cargo_overrides_digest": context_digest(overrides),
+        "cargo_incremental": os.environ.get("CARGO_INCREMENTAL"),
         "configured_executables": {
             name: configured_executable_identity(name)
             for name in ENVIRONMENT_EXECUTABLE_VARIABLES

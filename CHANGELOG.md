@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-26
+
+### Changed
+
+- Keep diagnostic state and selection in the UI model. Share AccessKit frame recording across views and separate artifact issuance, execution and storage. Existing public paths, features and event contracts are preserved.
+- Share PNG and GIF encoding in Storybook and limit cleanup to files owned by the writer.
+- Refresh dependency locks and GitHub Actions. Check module dependencies and the 200-line limit with KAL 0.7.0 and repository checks.
+
+### Fixed
+
+- Release temporary test files after their last user finishes, including concurrent exports and failed writes.
+
 ## [0.9.0] - 2026-12-21
 
 ### Added

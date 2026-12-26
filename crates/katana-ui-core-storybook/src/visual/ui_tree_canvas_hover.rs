@@ -60,3 +60,20 @@ impl UiTreeCanvasHover {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{UiBorder, UiTreeCanvasHover, UiTreeCanvasPalette};
+    use katana_ui_core::theme::ThemeSnapshot;
+
+    #[test]
+    fn control_border_uses_the_muted_token_even_when_hovered() {
+        let palette = UiTreeCanvasPalette::from_theme(&ThemeSnapshot::dark());
+        for token in ["border", "control.border"] {
+            assert_eq!(
+                UiTreeCanvasHover::border_color(&UiBorder::solid(1, 0, token), palette),
+                palette.muted_border
+            );
+        }
+    }
+}

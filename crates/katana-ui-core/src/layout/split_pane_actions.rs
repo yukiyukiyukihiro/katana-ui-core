@@ -72,14 +72,12 @@ impl SplitPane {
     }
 
     fn apply_ratio_value(&mut self, value: &str, source: UiActionSource) -> bool {
-        let Some(percent) = parse_ratio_percent(value) else {
-            return false;
-        };
         let source = match source {
             UiActionSource::SplitPaneKeyboard => SplitPaneResizeSource::Keyboard,
             _ => SplitPaneResizeSource::Pointer,
         };
-        !self.set_ratio_with_event(percent, source).is_empty()
+        parse_ratio_percent(value)
+            .is_ok_and(|percent| !self.set_ratio_with_event(percent, source).is_empty())
     }
 
     fn reset_ratio(&mut self) -> bool {

@@ -18,7 +18,11 @@ def strict_coverage_uses_android(repo: Path) -> bool:
     workflow = repo / ".github" / "workflows" / "release-preflight.yml"
     if not workflow.is_file():
         return False
-    source = workflow.read_text(encoding="utf-8", errors="replace")
+    if __name__ == "__main__":
+        from workflow_source import workflow_source
+    else:
+        from ci.workflow_source import workflow_source
+    source = workflow_source(workflow)
     match = re.search(r"^  strict-coverage:\n(?P<body>.*?)(?=^  [a-z0-9][a-z0-9_-]*:\n|\Z)", source, re.MULTILINE | re.DOTALL)
     if match and ANDROID_USE.search(match.group("body")):
         return True

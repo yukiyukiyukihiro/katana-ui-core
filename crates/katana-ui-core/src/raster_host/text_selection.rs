@@ -35,27 +35,45 @@ pub(in crate::raster_host) fn copy_payload_for_selection(
         let Some(selected_text) = selected_text_for_run(run, selection) else {
             continue;
         };
-        if has_selected_run {
-            let separator = run.separator_before();
-            if same_logical_text_line(previous_logical_line, run.logical_line()) {
-                if run.visual_line.is_some()
-                    && previous_visual_line != run.visual_line
-                    && separator != "\n"
-                {
-                    payload.push_str(separator);
-                }
-            } else if separator.is_empty() {
-                payload.push('\n');
-            } else {
-                payload.push_str(separator);
-            }
-        }
+        append_selection_separator(
+            &mut payload,
+            has_selected_run,
+            previous_logical_line,
+            previous_visual_line,
+            run,
+        );
         payload.push_str(&selected_text);
         previous_logical_line = run.logical_line();
         previous_visual_line = run.visual_line;
         has_selected_run = true;
     }
     payload
+}
+
+fn append_selection_separator(
+    payload: &mut String,
+    has_selected_run: bool,
+    previous_logical_line: Option<u64>,
+    previous_visual_line: Option<u64>,
+    run: &SelectableTextRun,
+) {
+    if !has_selected_run {
+        return;
+    }
+    let separator = run.separator_before();
+    if same_logical_text_line(previous_logical_line, run.logical_line()) {
+        let visual_line_changed =
+            run.visual_line.is_some() && previous_visual_line != run.visual_line;
+        if visual_line_changed && separator != "\n" {
+            payload.push_str(separator);
+        }
+        return;
+    }
+    if separator.is_empty() {
+        payload.push('\n');
+        return;
+    }
+    payload.push_str(separator);
 }
 
 fn same_logical_text_line(previous: Option<u64>, current: Option<u64>) -> bool {

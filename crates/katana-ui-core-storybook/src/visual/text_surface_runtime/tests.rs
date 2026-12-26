@@ -166,15 +166,12 @@ fn scripted_artifact_writes_plan_only_png_gif_and_manifest() -> Result<(), Box<d
     assert!(manifest.contains("\"star_variation_selector_present\": true"));
     assert!(manifest.contains("\"color_emoji_texture_present\": true"));
     assert!(output_dir.join(ARTIFACT_GIF_FILE).is_file());
-    let png_count = fs::read_dir(output_dir)?
-        .filter_map(Result::ok)
-        .filter(|entry| {
-            entry
-                .path()
-                .extension()
-                .is_some_and(|extension| extension == "png")
-        })
-        .count();
+    let mut png_count = 0;
+    for entry in fs::read_dir(output_dir)? {
+        if entry?.path().extension().is_some_and(|ext| ext == "png") {
+            png_count += 1;
+        }
+    }
     assert_eq!(17, png_count);
     let gif_hash = digest(&fs::read(output_dir.join(ARTIFACT_GIF_FILE))?);
     write_scripted_artifact(output_dir)?;

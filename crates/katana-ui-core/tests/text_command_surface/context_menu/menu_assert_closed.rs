@@ -25,9 +25,10 @@ pub(super) fn assert_invalid_menu_icon_fails_closed() -> Result<(), Box<dyn std:
         &style,
         vec![harness::secondary_button(point, true)],
     );
-    if pressed.is_err() {
-        return Ok(());
-    }
+    assert!(
+        pressed.is_err(),
+        "invalid menu icon must fail closed on press"
+    );
     let released = harness::run_frame(
         &context,
         &mut adapter,

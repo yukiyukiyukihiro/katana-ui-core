@@ -5,12 +5,11 @@ use super::*;
 fn fake_encoders_keep_separate_specs() {
     use std::os::unix::fs::MetadataExt;
 
-    let first = install(
-        &tempfile_dir("fake-encoder-inode-a"),
-        &FakeFfmpegSpec::default(),
-    );
+    let first_root = tempfile_dir("fake-encoder-inode-a");
+    let first = install(&first_root, &FakeFfmpegSpec::default());
+    let second_root = tempfile_dir("fake-encoder-inode-b");
     let second = install(
-        &tempfile_dir("fake-encoder-inode-b"),
+        &second_root,
         &FakeFfmpegSpec {
             version: Some("ffmpeg version second".into()),
             ..FakeFfmpegSpec::default()
@@ -142,7 +141,7 @@ fn encode_and_decode_report_launch_and_process_failures() {
     };
     let failing_script = install(&dir, &spec);
     let failing = Ffmpeg {
-        path: failing_script,
+        path: failing_script.to_path_buf(),
         version: "failing".into(),
     };
     assert!(

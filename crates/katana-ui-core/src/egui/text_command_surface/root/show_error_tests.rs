@@ -55,8 +55,7 @@ fn shortcut_only_global_actions_dispatch_without_rendering_a_menu_or_accesskit_e
     assert!(frame.events().has_global_events());
     assert!(root.global_renderer.is_none());
     assert!(!frame.accesskit_evidence.iter().any(|entry| {
-        entry.target_class
-            == crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::GlobalActionMenu
+        entry.target_class == crate::egui::accesskit_frame::AccessKitTargetClass::GlobalActionMenu
     }));
 }
 
@@ -105,3 +104,33 @@ fn failed_global_raster_keeps_initialized_renderer_for_retry() {
 #[path = "show_error_tests/global_root.rs"]
 mod global_root;
 use global_root::root;
+
+#[test]
+fn diagnostics_layout_propagates_invalid_toolbar_measurement_and_recovers() {
+    use crate::molecule::command_chrome::{CommandChromeAction, CommandChromeToolbar};
+    use crate::render_model::UiIconProps;
+
+    let mut root = root();
+    let style = TextCommandSurfaceStyle::standard().expect("style");
+    let context = egui::Context::default();
+    root.surface.toolbar = Some(CommandChromeToolbar::new().action(
+        CommandChromeAction::new("invalid", "Invalid").icon(UiIconProps::new("not-an-svg")),
+    ));
+    let mut result = None;
+    let mut output = context.run_ui(egui::RawInput::default(), |ui| {
+        result = Some(root.show(ui, &style));
+    });
+    output.textures_delta.clear();
+    assert!(matches!(
+        result,
+        Some(Err(EguiTextCommandSurfaceRootError::Surface(
+            super::super::EguiTextCommandSurfaceError::Chrome(_)
+        )))
+    ));
+    root.surface.toolbar = None;
+    let mut output = context.run_ui(egui::RawInput::default(), |ui| {
+        result = Some(root.show(ui, &style));
+    });
+    output.textures_delta.clear();
+    assert!(matches!(result, Some(Ok(_))));
+}

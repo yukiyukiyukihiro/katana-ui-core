@@ -55,25 +55,16 @@ pub(super) fn write_mp4(
 mod tests {
     use super::*;
     use std::path::Path;
-    use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
     fn write_mp4_requires_input_receipts_and_reports_video_error()
     -> Result<(), FullRootArtifactError> {
-        let root = std::env::temp_dir().join(format!(
-            "kuc-text-command-root-mp4-{}",
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_nanos()
-        ));
-        std::fs::create_dir_all(&root).map_err(FullRootArtifactError::Io)?;
-        let result = write_mp4(&[], Path::new(&root));
+        let root = crate::test_temp::TestTempDir::new("kuc-text-command-root-mp4-");
+        let result = write_mp4(&[], Path::new(root.as_path()));
         assert!(matches!(
             result,
             Err(FullRootArtifactError::Video(error)) if !error.is_empty()
         ));
-        std::fs::remove_dir_all(root).map_err(FullRootArtifactError::Io)?;
         Ok(())
     }
 

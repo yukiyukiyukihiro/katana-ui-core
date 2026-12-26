@@ -58,32 +58,39 @@ pub(super) fn aligned_scroll_offset(
             next_y = next_y.saturating_add(normalize_logical_pixels(*delta_y, scale_factor));
         }
         (_, Some(target)) => {
-            let target_top = target.y.saturating_add(current_y);
-            let target_bottom = target_top.saturating_add(target.height as i32);
-            let viewport_top = viewport.y;
-            let viewport_bottom = viewport.y.saturating_add(viewport.height as i32);
-            next_y = match request.alignment {
-                TextSurfaceScrollAlignment::Start => target_top.saturating_sub(viewport_top),
-                TextSurfaceScrollAlignment::Center => {
-                    target_top.saturating_sub(viewport_top).saturating_sub(
-                        (viewport.height as i32).saturating_sub(target.height as i32) / 2,
-                    )
-                }
-                TextSurfaceScrollAlignment::End => target_bottom.saturating_sub(viewport_bottom),
-                TextSurfaceScrollAlignment::Nearest => {
-                    if target.y < viewport_top {
-                        target_top.saturating_sub(viewport_top)
-                    } else if target.y.saturating_add(target.height as i32) > viewport_bottom {
-                        target_bottom.saturating_sub(viewport_bottom)
-                    } else {
-                        current_y
-                    }
-                }
-            };
+            next_y = aligned_y(current_y, target, viewport, request.alignment);
         }
         (_, None) => {}
     }
     (next_x.clamp(0, bounds.max_x), next_y.clamp(0, bounds.max_y))
+}
+
+fn aligned_y(
+    current_y: i32,
+    target: UiRect,
+    viewport: UiRect,
+    alignment: TextSurfaceScrollAlignment,
+) -> i32 {
+    let target_top = target.y.saturating_add(current_y);
+    let target_bottom = target_top.saturating_add(target.height as i32);
+    let viewport_top = viewport.y;
+    let viewport_bottom = viewport.y.saturating_add(viewport.height as i32);
+    match alignment {
+        TextSurfaceScrollAlignment::Start => target_top.saturating_sub(viewport_top),
+        TextSurfaceScrollAlignment::Center => target_top
+            .saturating_sub(viewport_top)
+            .saturating_sub((viewport.height as i32).saturating_sub(target.height as i32) / 2),
+        TextSurfaceScrollAlignment::End => target_bottom.saturating_sub(viewport_bottom),
+        TextSurfaceScrollAlignment::Nearest => {
+            if target.y < viewport_top {
+                target_top.saturating_sub(viewport_top)
+            } else if target.y.saturating_add(target.height as i32) > viewport_bottom {
+                target_bottom.saturating_sub(viewport_bottom)
+            } else {
+                current_y
+            }
+        }
+    }
 }
 
 fn normalize_logical_pixels(value: TextSurfaceLogicalPixels, scale_factor: f32) -> i32 {

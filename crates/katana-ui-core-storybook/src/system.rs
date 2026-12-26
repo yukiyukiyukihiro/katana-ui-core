@@ -1,19 +1,8 @@
-use std::ffi::OsStr;
 use std::io::{self, Write};
-use std::process::{Command as StdCommand, Stdio};
+use std::process::Stdio;
 
-pub(crate) struct ProcessService;
-
-impl ProcessService {
-    pub(crate) fn create_command<S>(program: S) -> StdCommand
-    where
-        S: AsRef<OsStr>,
-    {
-        let mut command = StdCommand::new(program);
-        apply_silent_policy(&mut command);
-        command
-    }
-}
+mod process_service;
+pub(crate) use process_service::ProcessService;
 
 pub(crate) struct ProcessCommand;
 
@@ -57,17 +46,6 @@ const _: ProcessCommand = ProcessCommand;
 const _: fn(&str, &[u8]) -> Result<(), io::Error> = ProcessCommand::write_stdin;
 
 const _: fn(&str) -> Result<String, io::Error> = ProcessCommand::read_stdout;
-
-#[cfg(windows)]
-fn apply_silent_policy(command: &mut StdCommand) {
-    use std::os::windows::process::CommandExt;
-
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    command.creation_flags(CREATE_NO_WINDOW);
-}
-
-#[cfg(not(windows))]
-fn apply_silent_policy(_command: &mut StdCommand) {}
 
 #[cfg(test)]
 mod tests {

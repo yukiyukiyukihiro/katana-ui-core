@@ -117,13 +117,5 @@ fn specialized_setting_state(page: &str, option: StorybookUiOptionContract) -> &
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{StorybookUiOptionContract, semantic_setting_state};
-
-    #[test]
-    fn unknown_page_preserves_the_setting_name() {
-        let option = StorybookUiOptionContract::new("custom.setting", "before", "after");
-
-        assert_eq!("custom.setting", semantic_setting_state("unknown", option));
-    }
-}
+#[path = "screen_state_setting_semantics_tests.rs"]
+mod tests;

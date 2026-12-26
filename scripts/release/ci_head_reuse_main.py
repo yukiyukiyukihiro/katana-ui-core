@@ -17,6 +17,17 @@ def main() -> int:
     parser.add_argument("--runner", choices=RUNNERS)
     parser.add_argument("--github-output", type=Path)
     args = parser.parse_args()
+    if args.runner == "macos-latest":
+        from mac_admission import mac_scope
+        scope = mac_scope(args)
+        if scope:
+            native = Path(args.workflow).name == "native-ime-contract.yml"
+            complete = native or scope == "matrix"
+            with args.github_output.open("a", encoding="utf-8") as output:
+                print(f"reuse={'true' if complete else 'false'}", file=output)
+                print("mac_contracts=true", file=output)
+            print(f"Signed local macOS verification: {scope}, {args.head_sha}, PR #{args.pr_number}")
+            return 0
     try:
         failures, evidence = verify(args.repo.resolve(), args.repository, args.head_sha, args.pr_number, args.tested_sha)
         if args.workflow or args.runner:

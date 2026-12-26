@@ -56,7 +56,7 @@ pub(super) fn show_menu(
         );
         let mut child_path = path.clone();
         child_path.push(entry.key.clone());
-        if entry_control(
+        let activated = entry_control(
             ui,
             &mut lease.painter,
             &mut output.plan,
@@ -65,15 +65,9 @@ pub(super) fn show_menu(
             &child_path,
             lease.identity,
             style,
-        )? {
-            if entry.children.is_empty() {
-                if let Some(target) = &entry.target {
-                    output.submissions.push(lease.port.submit(target.clone()));
-                }
-                lease.open_path.clear();
-            } else {
-                lease.open_path = child_path.clone();
-            }
+        )?;
+        if activated {
+            activate_entry(lease, output, entry, &child_path);
         }
         if lease.open_path.starts_with(&child_path) {
             show_menu(
@@ -90,6 +84,22 @@ pub(super) fn show_menu(
         }
     }
     Ok(())
+}
+
+fn activate_entry(
+    lease: &mut BreadcrumbProjectionLease,
+    output: &mut BreadcrumbOutput,
+    entry: &NavigationEntry,
+    child_path: &[String],
+) {
+    if entry.children.is_empty() {
+        if let Some(target) = &entry.target {
+            output.submissions.push(lease.port.submit(target.clone()));
+        }
+        lease.open_path.clear();
+        return;
+    }
+    lease.open_path = child_path.to_vec();
 }
 
 pub(super) fn menu_bounds(

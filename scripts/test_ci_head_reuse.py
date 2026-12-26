@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
+from ci.workflow_source import workflow_source
 
 import importlib.util
 import subprocess
@@ -122,7 +123,7 @@ class CiHeadReuseTests(unittest.TestCase):
     def test_workflows_fetch_history_and_fallback_inside_required_jobs(self) -> None:
         root = Path(__file__).resolve().parents[1]
         for relative in MODULE.WORKFLOWS:
-            source = (root / relative).read_text(encoding="utf-8")
+            source = workflow_source((root / relative))
             self.assertIn("fetch-depth: 0", source)
             self.assertIn("Decide whether this runner can reuse prior CI evidence", source)
             self.assertIn("steps.reuse.outputs.reuse != 'true'", source)

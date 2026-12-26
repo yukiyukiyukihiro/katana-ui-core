@@ -19,14 +19,11 @@ impl ReplacementKind {
     }
 }
 
-pub(super) fn temp_dir(label: &str) -> std::path::PathBuf {
+pub(super) fn temp_dir(label: &str) -> crate::egui::motion_artifact_writer::test_temp::TestTempDir {
     let sequence = TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let path = std::env::temp_dir().join(format!(
-        "kuc-variable-motion-{label}-{}-{sequence}",
-        std::process::id()
-    ));
-    std::fs::create_dir_all(&path).expect("test directory should create");
-    path
+    crate::egui::motion_artifact_writer::test_temp::TestTempDir::new(&format!(
+        "kuc-variable-motion-{label}-{sequence}-"
+    ))
 }
 
 pub(super) fn metadata_receipt(stage: &str, width: u32, height: u32) -> OpaqueRootArtifactReceipt {

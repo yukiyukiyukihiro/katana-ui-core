@@ -1,5 +1,5 @@
 use super::interaction_locator_types::{KucInteractionActionClass, LocatorTarget};
-use crate::egui::text_command_surface::accesskit_evidence::{AccessKitEvidence, AccessKitTargetClass};
+use crate::egui::accesskit_frame::{AccessKitEvidence, AccessKitTargetClass};
 
 pub(super) fn overlapping_enabled_bounds(
     targets: &[LocatorTarget],

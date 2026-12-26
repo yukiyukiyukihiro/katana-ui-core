@@ -1,6 +1,6 @@
 FROM rust:1.97.1-bookworm
 
-ARG CARGO_LLVM_COV_VERSION=0.8.7
+ARG CARGO_LLVM_COV_VERSION=0.9.4
 
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
@@ -23,18 +23,20 @@ RUN apt-get update \
         xvfb \
     && rm -rf /var/lib/apt/lists/*
 
-RUN rustup component add llvm-tools-preview \
-    && cargo install cargo-llvm-cov --version "${CARGO_LLVM_COV_VERSION}" --locked
+# 行計測の基準はリリース済みの Rust に固定し、計測 CLI は別に更新する。
+RUN rustc --version | grep -F 'rustc 1.97.1 ' \
+    && rustup component add llvm-tools-preview \
+    && cargo install cargo-llvm-cov --version "=${CARGO_LLVM_COV_VERSION}" --locked
 
 # 実行時に外部へ接続せず、配布側で公開されたアーキテクチャ別のハッシュを照合する。
 RUN set -eu; \
     case "$(uname -m)" in \
-        aarch64) sum=cacd62d3ca19167f6ab9a0aeb571bef7b1da368ef008817f3f40074ffa5aceb0 ;; \
-        x86_64) sum=4b3f16ecc0fb2062961848ec79443fe1a925be80b9d1f9a6985a4fbd839e357c ;; \
+        aarch64) sum=1fbb6f1e11cd2ffff123b448c45d4b436f79f308a7134a9f1bfb3f1138109007 ;; \
+        x86_64) sum=14a7dbbc66390341a5107c442d01e2c79b384d9730eaa5e480c7fbb75133fecb ;; \
         *) exit 0 ;; \
     esac; \
-    asset="sccache-v0.22.0-$(uname -m)-unknown-linux-musl"; \
-    curl -fsSL --retry 3 "https://github.com/mozilla/sccache/releases/download/v0.22.0/$asset.tar.gz" -o /tmp/cache.tgz; \
+    asset="sccache-v0.23.0-$(uname -m)-unknown-linux-musl"; \
+    curl -fsSL --retry 3 "https://github.com/mozilla/sccache/releases/download/v0.23.0/$asset.tar.gz" -o /tmp/cache.tgz; \
     echo "$sum  /tmp/cache.tgz" | sha256sum --check -; \
     tar -xzf /tmp/cache.tgz -C /usr/local/bin --strip-components=1 "$asset/sccache"; \
     rm /tmp/cache.tgz; \

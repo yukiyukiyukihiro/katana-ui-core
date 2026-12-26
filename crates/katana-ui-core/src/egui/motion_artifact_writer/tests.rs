@@ -5,7 +5,6 @@ use crate::egui::motion_artifact_writer::{
 use image::codecs::png::PngEncoder;
 use image::{ColorType, ImageEncoder};
 use sha2::{Digest, Sha256};
-use std::path::PathBuf;
 
 const RED_AND_TRANSPARENT_PIXELS: [u8; 8] = [u8::MAX, 0, 0, u8::MAX, 0, 0, 0, u8::MAX];
 
@@ -186,8 +185,6 @@ fn rejects_missing_encoder_and_decode_failure() {
     assert!(matches!(decode, Err(MotionArtifactError::Encoder(_))));
 }
 
-fn tempfile_dir(label: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("kuc-motion-{label}-{}", std::process::id()));
-    std::fs::create_dir_all(&path).expect("test directory should create");
-    path
+fn tempfile_dir(label: &str) -> super::test_temp::TestTempDir {
+    super::test_temp::TestTempDir::new(&format!("kuc-motion-{label}-"))
 }

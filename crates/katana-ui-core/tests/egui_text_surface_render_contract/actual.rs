@@ -23,10 +23,7 @@ fn actual_egui_surface_uses_kuc_raster_texture_and_one_frame_record() {
     let Some(render_result) = render_result else {
         return;
     };
-    assert!(render_result.is_ok());
-    let Ok(rendered) = render_result else {
-        return;
-    };
+    let rendered = render_result.expect("text surface frame succeeds");
     assert!(!full_output.textures_delta.set.is_empty());
     full_output.textures_delta.clear();
     assert_eq!(
@@ -100,8 +97,10 @@ fn actual_egui_surface_uses_kuc_raster_texture_and_one_frame_record() {
     assert_eq!(rendered.record.raster_identity, text_texture.identity);
     assert_eq!(
         usize::try_from(text_texture.width)
-            .unwrap_or_default()
-            .saturating_mul(usize::try_from(text_texture.height).unwrap_or_default())
+            .expect("texture width fits usize")
+            .saturating_mul(
+                usize::try_from(text_texture.height).expect("texture height fits usize")
+            )
             .saturating_mul(4),
         text_texture.rgba_pixels.len()
     );

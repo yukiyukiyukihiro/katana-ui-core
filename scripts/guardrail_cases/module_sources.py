@@ -8,6 +8,26 @@ from guardrails.source import SourceChecks
 
 
 class ModuleSourceTest(unittest.TestCase):
+    def test_crate_source_follows_declared_children_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = root / "lib.rs"
+            entry.write_text("pub(crate) mod fixtures;\n#[cfg(test)]\nmod tests;\n")
+            (root / "tests.rs").write_text("fn test_contract() {}")
+            (root / "fixtures.rs").write_text("mod panel;\n")
+            panel = root / "fixtures/panel"
+            panel.mkdir(parents=True)
+            (panel / "mod.rs").write_text("mod actions;\n")
+            (panel / "actions.rs").write_text("fn render_toolbar() {}")
+            (panel / "unused.rs").write_text("fn disconnected() {}")
+            source = read_module(entry, crate_root=True, include_tests=False)
+            self.assertIn("render_toolbar", source)
+            self.assertNotIn("disconnected", source)
+            self.assertNotIn("test_contract", source)
+            self.assertIn("test_contract", read_module(entry, crate_root=True))
+            (root / "fixtures.rs").write_text('#[path = "different.rs"]\nmod panel;\n')
+            self.assertNotIn("render_toolbar", read_module(entry, crate_root=True))
+
     def test_snapshot_expires_and_only_connected_sources_count(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

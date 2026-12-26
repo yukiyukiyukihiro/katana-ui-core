@@ -24,6 +24,20 @@ pub(super) fn strings() -> SearchControlStrings {
     }
 }
 
+fn advance_search(
+    owner: &mut SearchOwner,
+    direction: SearchNavigationDirection,
+    result_count: Option<usize>,
+) {
+    if let Some(count) = result_count.filter(|count| *count > 0) {
+        owner.active = match direction {
+            SearchNavigationDirection::Previous => (owner.active + count - 1) % count,
+            SearchNavigationDirection::Next => (owner.active + 1) % count,
+        };
+    }
+    owner.navigations += 1;
+}
+
 pub(super) fn lease_with_navigation_scope(
     revision: u64,
     owner: Rc<RefCell<SearchOwner>>,
@@ -78,27 +92,20 @@ pub(super) fn lease_with_navigation_scope(
         move |context: KucRootEventBatchContext| {
             let mut owner = owner.borrow_mut();
             for event in context.search_events() {
-                if let CommandChromeSearchEvent::Strip { event } = event {
-                    match event {
-                        SearchControlStripEvent::SearchQueryChanged(query) => {
-                            owner.query = query.clone()
-                        }
-                        SearchControlStripEvent::SearchNavigationRequested { direction } => {
-                            if let Some(count) = result_count.filter(|count| *count > 0) {
-                                owner.active = match direction {
-                                    SearchNavigationDirection::Previous => {
-                                        (owner.active + count - 1) % count
-                                    }
-                                    SearchNavigationDirection::Next => (owner.active + 1) % count,
-                                };
-                            }
-                            owner.navigations += 1;
-                        }
-                        SearchControlStripEvent::ReplaceValueChanged(_) => {
-                            owner.replace_changes += 1;
-                        }
-                        _ => {}
+                let CommandChromeSearchEvent::Strip { event } = event else {
+                    continue;
+                };
+                match event {
+                    SearchControlStripEvent::SearchQueryChanged(query) => {
+                        owner.query = query.clone()
                     }
+                    SearchControlStripEvent::SearchNavigationRequested { direction } => {
+                        advance_search(&mut owner, *direction, result_count);
+                    }
+                    SearchControlStripEvent::ReplaceValueChanged(_) => {
+                        owner.replace_changes += 1;
+                    }
+                    _ => {}
                 }
             }
             owner.document_changes += context

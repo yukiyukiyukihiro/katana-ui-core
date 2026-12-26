@@ -11,9 +11,12 @@ COVERAGE_TEST_THREADS := env_var_or_default("COVERAGE_TEST_THREADS", "8")
 VERSION := env_var_or_default("VERSION", `awk -F '"' '/^version = / { print $2; exit }' Cargo.toml`)
 VERSION_BARE := replace(VERSION, "v", "")
 COVERAGE_MIN_LINES := "100"
-COVERAGE_IMAGE := "katana-ui-core-coverage:rust-1.97.1"
+COVERAGE_IMAGE := "katana-ui-core-coverage:rust-1.97.1-cli-0.9.4"
 RELEASE_REPO := env_var_or_default("RELEASE_REPO", "HiroyukiFuruno/katana-ui-core")
-KAL_VERSION := env_var_or_default("KAL_VERSION", "0.6.0")
+KAL_VERSION := "0.7.0"
+KAL_ROOT := REPO_ROOT / ("tmp/tools/kal-" + KAL_VERSION)
+KAL_LOCAL := KAL_ROOT / "bin" / (if os() == "windows" { "kal.exe" } else { "kal" })
+KAL := if path_exists(KAL_LOCAL) == "true" { quote(KAL_LOCAL) } else { "kal" }
 
 # Show this help
 help:

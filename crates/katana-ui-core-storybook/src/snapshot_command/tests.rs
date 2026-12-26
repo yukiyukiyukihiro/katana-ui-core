@@ -9,6 +9,9 @@ use std::{env, fs, process};
 
 #[test]
 fn snapshot_preset_index_keeps_named_aliases() {
+    for alias in ["theme", "dense", "preset-3"] {
+        assert_eq!(super::THEME_PRESET_INDEX, snapshot_preset_index(alias));
+    }
     assert_eq!(
         INTERACTIVE_PRESET_INDEX,
         snapshot_preset_index("interactive")

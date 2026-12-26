@@ -1,5 +1,5 @@
 use super::super::TextCommandSurfaceStyle;
-use super::super::accesskit_evidence::{AccessKitTargetClass, publish_labeled_button_accesskit};
+use crate::egui::accesskit_frame::{AccessKitEvidenceLedger, AccessKitTargetClass};
 use crate::egui::text_surface::{
     EguiTextSurfaceDrawLayer, TextSurfacePaintOperation, TextSurfacePaintOperationKind,
     TextSurfacePaintTexture,

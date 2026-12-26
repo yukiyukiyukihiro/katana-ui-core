@@ -1,3 +1,4 @@
+from ci.workflow_source import workflow_source
 import tempfile
 import unittest
 from pathlib import Path
@@ -54,7 +55,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
 
         for workflow_path in workflow_paths:
             with self.subTest(workflow=workflow_path.name):
-                source = workflow_path.read_text(encoding="utf-8")
+                source = workflow_source(workflow_path)
 
                 self.assertIn("id-token: write", source)
                 self.assertIn(auth_action, source)
@@ -66,7 +67,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
 
     def test_release_workflow_checks_out_the_gate_sha(self) -> None:
         root = Path(__file__).resolve().parents[2]
-        source = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        source = workflow_source((root / ".github/workflows/release.yml"))
 
         self.assertIn("ref: ${{ github.sha }}", source)
         self.assertNotIn("github.event.pull_request.base.ref || github.ref", source)

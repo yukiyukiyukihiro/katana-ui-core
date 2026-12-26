@@ -65,7 +65,17 @@ class DocumentationScopeTests(unittest.TestCase):
                 self.assertEqual(self.classify("--staged"), "full")
 
     def test_vetted_prose_rules_and_local_links(self):
-        for name in ("docs/guide.md", "AGENTS.md", "openspec/changes/example/tasks.md", "openspec/specs/example/spec.md"):
+        for name in (
+            "docs/guide.md",
+            "AGENTS.md",
+            "openspec/changes/example/tasks.md",
+            "openspec/specs/example/spec.md",
+            "docs/architecture/ui-separation/README.md",
+            "docs/architecture/ui-separation/contracts.md",
+            "docs/architecture/ui-separation/rebuild.md",
+            "docs/architecture/ui-separation/verification.md",
+            "docs/architecture/ui-separation/quality.md",
+        ):
             with self.subTest(path=name):
                 self.git("reset", "--hard", self.base)
                 self.write(name, "# Documentation\n")

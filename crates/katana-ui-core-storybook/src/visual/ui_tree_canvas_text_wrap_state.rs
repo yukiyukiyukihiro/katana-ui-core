@@ -130,16 +130,18 @@ pub(super) fn span_segments(span: &UiTextSpan) -> Vec<UiTextSpan> {
             push_current(&mut segments, span, &mut current);
             pending_space.clear();
             push_segment(&mut segments, span, "\n".to_string());
-        } else if character.is_whitespace() {
+            continue;
+        }
+        if character.is_whitespace() {
             push_current(&mut segments, span, &mut current);
             pending_space.push(character);
-        } else {
-            if current.is_empty() {
-                current.push_str(&pending_space);
-                pending_space.clear();
-            }
-            current.push(character);
+            continue;
         }
+        if current.is_empty() {
+            current.push_str(&pending_space);
+            pending_space.clear();
+        }
+        current.push(character);
     }
     push_current(&mut segments, span, &mut current);
     if !pending_space.is_empty() {

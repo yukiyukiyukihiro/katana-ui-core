@@ -60,12 +60,9 @@ fn image_surface_rejects_rgba_payload_that_does_not_match_extent() -> Result<(),
 }
 
 #[test]
-fn image_surface_atom_projects_integer_exact_and_common_display_contracts() {
-    let surface = ImageSurface::from_rgba("Preview", "surface", 2, 1, sample_rgba());
-    assert!(surface.is_ok(), "valid image surface");
-    let Ok(surface) = surface else {
-        return;
-    };
+fn image_surface_atom_projects_integer_exact_and_common_display_contracts()
+-> Result<(), UiImageSurfaceValidationError> {
+    let surface = ImageSurface::from_rgba("Preview", "surface", 2, 1, sample_rgba())?;
     let node = UiNode::from(
         surface
             .display_size(640, 320)
@@ -78,6 +75,7 @@ fn image_surface_atom_projects_integer_exact_and_common_display_contracts() {
     assert_eq!(640_500, node.props().image_surface.display_width_milli);
     assert_eq!(320_250, node.props().image_surface.display_height_milli);
     assert!(node.props().common.selectable);
+    Ok(())
 }
 
 #[test]

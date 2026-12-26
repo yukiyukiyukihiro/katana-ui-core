@@ -1,4 +1,5 @@
 from __future__ import annotations
+from ci.workflow_source import workflow_source
 import os
 import re
 from pathlib import Path
@@ -89,7 +90,7 @@ class RunnerStorageReclamationOnlyPrunesRegenerableCachesMethods:
         self.assertIn("GitHub-hosted CI", result.stderr)
 
     def test_strict_coverage_does_not_restore_host_target(self) -> None:
-        workflow = RELEASE_PREFLIGHT.read_text(encoding="utf-8")
+        workflow = workflow_source(RELEASE_PREFLIGHT)
         remaining = workflow.split("\n  strict-coverage:\n", 1)[1]
         job = re.split(r"(?m)^  [\w-]+:", remaining, maxsplit=1)[0]
         self.assertIn("- name: Strict coverage check", job)
@@ -97,7 +98,7 @@ class RunnerStorageReclamationOnlyPrunesRegenerableCachesMethods:
         self.assertNotIn("actions/cache", job.lower())
 
     def test_runner_storage_reclamation_precedes_strict_coverage(self) -> None:
-        workflow = RELEASE_PREFLIGHT.read_text(encoding="utf-8")
+        workflow = workflow_source(RELEASE_PREFLIGHT)
         reclaim = workflow.index("reclaim-coverage-runner-storage.sh")
         strict = workflow.index("- name: Strict coverage check")
         self.assertLess(reclaim, strict)

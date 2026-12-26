@@ -77,15 +77,21 @@ impl Ffmpeg {
 }
 
 pub(super) fn parse_framemd5_dimensions(text: &str) -> Result<(u32, u32), MotionArtifactError> {
-    let dimensions = text
+    let raw = text
         .lines()
         .find_map(|line| line.strip_prefix(STAGE_DIMENSIONS_PREFIX))
-        .and_then(|value| {
-            let mut parts = value.trim().split('x');
-            Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
-        })
         .ok_or_else(|| MotionArtifactError::Encoder("decoder omitted dimensions".into()))?;
-    Ok(dimensions)
+    let (width, height) = raw
+        .trim()
+        .split_once('x')
+        .ok_or_else(|| MotionArtifactError::Encoder(format!("invalid dimensions: {raw}")))?;
+    let width = width
+        .parse()
+        .map_err(|error| MotionArtifactError::Encoder(format!("invalid frame width: {error}")))?;
+    let height = height
+        .parse()
+        .map_err(|error| MotionArtifactError::Encoder(format!("invalid frame height: {error}")))?;
+    Ok((width, height))
 }
 
 pub(super) fn parse_framemd5_hash(line: &str) -> Result<String, MotionArtifactError> {

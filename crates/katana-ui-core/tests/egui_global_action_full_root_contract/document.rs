@@ -1,6 +1,54 @@
 use super::*;
 
 #[test]
+fn document_only_shortcut_dispatches_after_document_focus_settles() {
+    let context = egui::Context::default();
+    context.enable_accesskit();
+    let mut root = EguiTextCommandSurfaceRootFactory::new()
+        .retain_with_lease(lease_with_focus_policy(
+            1,
+            false,
+            true,
+            Rc::new(RefCell::new(Vec::new())),
+            KucGlobalActionFocusPolicy::DocumentOnly,
+        ))
+        .expect("retain document");
+    let (_, initial) = frame(&context, &mut root, Vec::new());
+    let center = text_input_bounds(&initial)
+        .expect("document bounds")
+        .center();
+    let _ = frame(&context, &mut root, vec![egui::Event::PointerMoved(center)]);
+    let _ = frame(&context, &mut root, vec![pointer(center, true)]);
+    let _ = frame(&context, &mut root, vec![pointer(center, false)]);
+    let focused = context
+        .memory(|memory| memory.focused())
+        .expect("document focus");
+    let (shortcut, _) = frame(
+        &context,
+        &mut root,
+        vec![egui::Event::Key {
+            key: egui::Key::F,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        }],
+    );
+    assert_eq!(context.memory(|memory| memory.focused()), Some(focused));
+    let mut forwarder = Forwarder(None);
+    root.forward_global_events_once(&shortcut, &mut forwarder)
+        .expect("forward shortcut");
+    let mut dispatcher = Dispatcher { seen: Vec::new() };
+    forwarder
+        .0
+        .take()
+        .expect("transport")
+        .dispatch_once(&mut dispatcher)
+        .expect("dispatch");
+    assert_eq!(dispatcher.seen.len(), 1);
+}
+
+#[test]
 fn same_frame_focus_competition_is_document_only_conservative_but_any_still_dispatches() {
     let context = egui::Context::default();
     context.enable_accesskit();

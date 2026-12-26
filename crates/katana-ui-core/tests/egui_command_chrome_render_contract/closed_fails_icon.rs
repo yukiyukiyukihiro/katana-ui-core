@@ -84,12 +84,7 @@ fn actual_egui_toolbar_rejects_disabled_command_clicks() {
         Vec::new(),
         &mut output,
     );
-    let Some(output) = output else {
-        return;
-    };
-    let Ok(output) = output else {
-        return;
-    };
+    let output = successful_frame(output);
     let bounds = output.record.actions[0].bounds;
     let point = egui::pos2(
         bounds.x as f32 + bounds.width as f32 / 2.0,
@@ -103,6 +98,7 @@ fn actual_egui_toolbar_rejects_disabled_command_clicks() {
         vec![pointer_button(point, true)],
         &mut press,
     );
+    assert!(successful_frame(press).events.is_empty());
     let mut release = None;
     let _ = run_frame(
         &context,
@@ -111,13 +107,7 @@ fn actual_egui_toolbar_rejects_disabled_command_clicks() {
         vec![pointer_button(point, false)],
         &mut release,
     );
-    let Some(release) = release else {
-        return;
-    };
-    assert!(release.is_ok());
-    let Ok(release) = release else {
-        return;
-    };
+    let release = successful_frame(release);
     assert!(release.events.is_empty());
 }
 

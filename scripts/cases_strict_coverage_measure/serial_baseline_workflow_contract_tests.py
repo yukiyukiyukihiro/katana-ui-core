@@ -11,7 +11,9 @@ class SerialBaselineWorkflowContractTests(unittest.TestCase):
         self.assertIn("default: coverage", workflow)
         self.assertIn("- serial-release", workflow)
         self.assertIn("github.event_name == 'workflow_dispatch' && inputs.mode == 'serial-release'", workflow)
-        self.assertIn("--settings 2,4", workflow)
+        self.assertIn("run: bash scripts/coverage/measure-fixed-source.sh", workflow)
+        script = WORKFLOW.parents[2] / "scripts/coverage/measure-fixed-source.sh"
+        self.assertIn("--settings 2,4", script.read_text(encoding="utf-8"))
 
     def test_serial_mode_is_source_bound_and_runs_full_release_check(self):
         self.assertIn("runs-on: ubuntu-24.04", workflow)

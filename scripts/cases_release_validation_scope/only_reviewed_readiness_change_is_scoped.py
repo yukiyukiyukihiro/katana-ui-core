@@ -103,7 +103,20 @@ class OnlyReviewedReadinessChangeIsScopedMethods:
         self.assertEqual(scope(self.repo, self.base, self.head()), "full")
 
     def test_vetted_prose_and_rule_only_changes_are_documentation_scope(self) -> None:
-        for path in ("README.md", "README.ja.md", "docs/guide.md", "docs/directory-structure.md", "AGENTS.md", "openspec/changes/example/tasks.md", "openspec/specs/example/spec.md"):
+        for path in (
+            "README.md",
+            "README.ja.md",
+            "docs/guide.md",
+            "docs/directory-structure.md",
+            "AGENTS.md",
+            "openspec/changes/example/tasks.md",
+            "openspec/specs/example/spec.md",
+            "docs/architecture/ui-separation/README.md",
+            "docs/architecture/ui-separation/contracts.md",
+            "docs/architecture/ui-separation/rebuild.md",
+            "docs/architecture/ui-separation/verification.md",
+            "docs/architecture/ui-separation/quality.md",
+        ):
             with self.subTest(path=path):
                 self.write(path, "documentation\n")
                 self.commit(path)

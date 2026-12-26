@@ -16,13 +16,7 @@ fn actual_egui_toolbar_uses_kuc_rasters_accesskit_and_typed_events() {
     );
 
     assert!(output.is_some());
-    let Some(output) = output else {
-        return;
-    };
-    assert!(output.is_ok());
-    let Ok(output) = output else {
-        return;
-    };
+    let output = successful_frame(output);
     assert_eq!(1, output.record.actions.len());
     assert!(output.record.actions[0].icon_raster_identity.is_some());
     assert!(output.record.actions[0].label_raster_identity.is_some());
@@ -66,6 +60,7 @@ fn actual_egui_toolbar_uses_kuc_rasters_accesskit_and_typed_events() {
         vec![pointer_button(point, true)],
         &mut press,
     );
+    assert!(successful_frame(press).events.is_empty());
     let mut release = None;
     let _ = run_frame(
         &context,
@@ -74,13 +69,7 @@ fn actual_egui_toolbar_uses_kuc_rasters_accesskit_and_typed_events() {
         vec![pointer_button(point, false)],
         &mut release,
     );
-    let Some(release) = release else {
-        return;
-    };
-    assert!(release.is_ok());
-    let Ok(release) = release else {
-        return;
-    };
+    let release = successful_frame(release);
     assert!(
         release
             .events
@@ -97,13 +86,7 @@ fn actual_egui_toolbar_uses_kuc_rasters_accesskit_and_typed_events() {
         vec![key_event(egui::Key::Home), key_event(egui::Key::Enter)],
         &mut keyboard,
     );
-    let Some(keyboard) = keyboard else {
-        return;
-    };
-    assert!(keyboard.is_ok());
-    let Ok(keyboard) = keyboard else {
-        return;
-    };
+    let keyboard = successful_frame(keyboard);
     assert!(
         keyboard
             .events

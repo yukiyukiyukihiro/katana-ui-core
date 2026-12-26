@@ -6,7 +6,6 @@ use crate::egui::text_command_surface::{
 };
 use crate::render_model::UiStateId;
 use crate::text_surface::{TextSurfacePresentation, TextSurfaceProps, TextSurfaceViewport};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 fn root_frame(stage_id: &str, width: u32, height: u32) -> EguiTextCommandSurfaceHostRootFrame {
     let mut props = TextSurfaceProps::new(
@@ -112,15 +111,10 @@ fn frame_pixel_validation_rejects_length_empty_and_hash_mismatches() {
     ));
 }
 
-fn tempfile_dir(label: &str) -> std::path::PathBuf {
-    let pid = std::process::id();
-    let millis = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("system clock should work")
-        .as_millis();
-    let path = std::env::temp_dir().join(format!("kuc-full-root-process-{label}-{pid}-{millis}"));
-    std::fs::create_dir_all(&path).expect("test directory should create");
-    path
+fn tempfile_dir(label: &str) -> crate::egui::motion_artifact_writer::test_temp::TestTempDir {
+    crate::egui::motion_artifact_writer::test_temp::TestTempDir::new(&format!(
+        "kuc-full-root-process-{label}-"
+    ))
 }
 
 const VIEWPORT_WIDTH: f32 = 640.0;

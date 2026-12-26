@@ -112,15 +112,15 @@ impl EguiDiagnosticsListAdapter {
             );
         });
         DiagnosticsAccessibility::publish_accessibility_with_enabled(
-                    ui,
-                    response.id,
-                    bounds,
-                    label,
-                    egui::accesskit::Role::RadioButton,
-                    identity,
-                    crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::DiagnosticsScope,
-                    enabled && ui.is_enabled() && response.enabled(),
-                );
+            ui,
+            response.id,
+            bounds,
+            label,
+            egui::accesskit::Role::RadioButton,
+            identity,
+            crate::egui::accesskit_frame::AccessKitTargetClass::DiagnosticsScope,
+            enabled && ui.is_enabled() && response.enabled(),
+        );
         response
     }
 }

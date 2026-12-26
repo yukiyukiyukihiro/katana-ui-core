@@ -3,7 +3,7 @@ fn main() {
     let tree = app.render();
     println!(
         "KUC consumer app: root={:?} children={}",
-        kuc_consumer_app::root_kind(&tree),
+        kuc_consumer_app::ConsumerApp::root_kind(&tree),
         tree.root().children().len()
     );
 }

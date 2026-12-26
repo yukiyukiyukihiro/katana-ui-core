@@ -1,5 +1,5 @@
 {
-  "source_roots": ["crates"],
+  "source_roots": ["crates", "examples", "storybook", "tests"],
   "rules": {
     "file-length": {
       "enabled": true,
@@ -11,7 +11,10 @@
     },
     "nesting-depth": {
       "enabled": true,
-      "threshold": 4
+      "threshold": 3
+    },
+    "silent-fallback": {
+      "enabled": true
     },
     "pub-free-fn": {
       "enabled": true

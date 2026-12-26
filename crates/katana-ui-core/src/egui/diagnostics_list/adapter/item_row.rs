@@ -76,10 +76,15 @@ impl EguiDiagnosticsListAdapter {
                 },
             )
         });
-        DiagnosticsAccessibility::publish_accessibility(ui, &response, row.bounds,
-            &format!("{:?}: {}", row.item.severity, row.item.message), egui::accesskit::Role::ListItem,
+        DiagnosticsAccessibility::publish_accessibility(
+            ui,
+            &response,
+            row.bounds,
+            &format!("{:?}: {}", row.item.severity, row.item.message),
+            egui::accesskit::Role::ListItem,
             DiagnosticsTargetIdentity::item(row.item.id.as_str()),
-            crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::DiagnosticsItem);
+            crate::egui::accesskit_frame::AccessKitTargetClass::DiagnosticsItem,
+        );
         response
     }
 }

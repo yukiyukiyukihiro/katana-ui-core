@@ -3,7 +3,9 @@
 //! Host applications bind domain actions outside this crate. Shared geometry,
 //! texture upload, input conversion, and accessibility projection stay here.
 
+mod accesskit_frame;
 mod closeable_tab_strip_adapter;
+mod frame_hash;
 mod measured_area;
 mod raster_extent;
 #[cfg(feature = "storybook-artifacts")]

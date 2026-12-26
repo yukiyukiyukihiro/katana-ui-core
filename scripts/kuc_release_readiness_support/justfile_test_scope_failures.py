@@ -1,3 +1,4 @@
+from ci.workflow_source import workflow_source
 from pathlib import Path
 from coverage_source import strict_source
 from .container_scripts import check_container_scripts
@@ -72,15 +73,16 @@ def coverage_workflow_routing_failures(root: Path = ROOT) -> list[str]:
     if not ci_workflow.exists():
         failures.append(f"{path_label(ci_workflow, root)}: CI workflow is missing")
     else:
-        ci_source = ci_workflow.read_text(encoding="utf-8")
+        ci_source = workflow_source(ci_workflow)
         ci_coverage_block = (
             "      - name: Run coverage\n"
             "        # WHY: release PR は release-preflight の release-check が同じ strict coverage を実行する。\n"
             "        if: >-\n"
-            "          steps.reuse.outputs.reuse != 'true' && matrix.os == 'ubuntu-24.04' &&\n"
+            "          steps.reuse.outputs.reuse != 'true' && inputs.platform == 'ubuntu-24.04' &&\n"
             "          !startsWith(github.head_ref, 'release/v')\n"
             "        env:\n"
             '          KUC_COVERAGE_EPHEMERAL_CLEANUP: "1"\n'
+            "        shell: bash\n"
             "        run: just coverage\n"
         )
         if ci_coverage_block not in ci_source:
@@ -92,11 +94,12 @@ def coverage_workflow_routing_failures(root: Path = ROOT) -> list[str]:
             f"{path_label(release_workflow, root)}: release preflight workflow is missing"
         )
     else:
-        release_source = release_workflow.read_text(encoding="utf-8")
+        release_source = workflow_source(release_workflow)
         release_quality_gate_block = (
             "      - name: Quality gate\n"
             "        # WHY: release PR は直後の release-check が同じ check を内包するため二重実行しない。\n"
             "        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/v')\n"
+            "        shell: bash\n"
             "        run: just check\n"
         )
         if release_quality_gate_block not in release_source:

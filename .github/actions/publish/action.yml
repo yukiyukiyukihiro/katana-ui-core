@@ -1,0 +1,107 @@
+name: Publish verified native tools and crate
+description: Publish verified native tools and crate for the checked-out candidate
+inputs:
+  version:
+    description: Verified release tag
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Download, verify, and repackage source-bound native candidates
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        ARCHIVE_ROOT: ${{ runner.temp }}/native-ime-tools
+        CANDIDATE_ROOT: ${{ runner.temp }}/native-ime-candidates
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "${ARCHIVE_ROOT}" "${CANDIDATE_ROOT}"
+        while read -r run_id; do
+          candidate_run_root="${CANDIDATE_ROOT}/${run_id}"
+          mkdir -p "${candidate_run_root}"
+          candidate_assets="${candidate_run_root}/release-assets"
+          mkdir -p "${candidate_assets}"
+          usable=true
+          for runner in macos-latest ubuntu-24.04 windows-latest; do
+            candidate_dir="${candidate_run_root}/${runner}"
+            if ! gh run download "${run_id}" --repo "${GITHUB_REPOSITORY}" --name "native-ime-candidate-${runner}" --dir "${candidate_dir}"; then
+              usable=false
+              break
+            fi
+            if ! python3 scripts/release/native_candidate_artifacts.py repackage \
+              --repo . --candidate "${candidate_dir}" --output "${candidate_assets}" \
+              --merge-sha "${GITHUB_SHA}" --repository "${GITHUB_REPOSITORY}" \
+              --pr-number "${PR_NUMBER}"; then
+              usable=false
+              break
+            fi
+          done
+          if [[ "${usable}" == true ]]; then
+            mv "${candidate_assets}"/*.zip "${ARCHIVE_ROOT}/"
+            echo "native candidate run accepted: ${run_id}"
+            exit 0
+          fi
+        done < <(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows/release-preflight.yml/runs?event=pull_request&status=success&head_sha=${PR_HEAD_SHA}&per_page=100" --jq '.workflow_runs[].id')
+        echo "no verified native candidate artifacts exist for the merged release PR" >&2
+        exit 1
+
+    - name: Verify native tool archives
+      env:
+        ARCHIVE_ROOT: ${{ runner.temp }}/native-ime-tools
+        RELEASE_VERSION: ${{ inputs.version }}
+      shell: bash
+      run: python3 scripts/release/verify-native-ime-archives.py --directory "${ARCHIVE_ROOT}" --version "${RELEASE_VERSION}" --revision "${GITHUB_SHA}"
+
+    - name: Create release tag
+      env:
+        TAG: ${{ inputs.version }}
+      shell: bash
+      run: |
+        git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}" || true
+        if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+          existing_tag_sha="$(git rev-parse "refs/tags/${TAG}^{commit}")"
+          if [[ "${existing_tag_sha}" != "${GITHUB_SHA}" ]]; then
+            echo "Tag ${TAG} points to ${existing_tag_sha}, expected ${GITHUB_SHA}." >&2
+            exit 1
+          fi
+          echo "Tag ${TAG} already exists."
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git tag -a "${TAG}" -m "Release ${TAG}"
+        git push origin "refs/tags/${TAG}"
+    - name: Create GitHub Release
+      id: create_github_release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ inputs.version }}
+        ARCHIVE_ROOT: ${{ runner.temp }}/native-ime-tools
+      shell: bash
+      run: |
+        if gh release view "${TAG}" >/dev/null 2>&1; then
+          gh release edit "${TAG}" --draft=true --verify-tag
+          gh release upload "${TAG}" "${ARCHIVE_ROOT}"/*.zip --clobber
+        else
+          gh release create "${TAG}" --verify-tag --draft --generate-notes
+          gh release upload "${TAG}" "${ARCHIVE_ROOT}"/*.zip --clobber
+        fi
+        gh release edit "${TAG}" --draft=false --latest --verify-tag
+    - name: Authenticate with crates.io
+      if: github.event_name == 'pull_request'
+      id: crates_io_auth
+      uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+    - name: Publish crates.io
+      if: github.event_name == 'pull_request'
+      env:
+        CARGO_REGISTRY_TOKEN: ${{ steps.crates_io_auth.outputs.token }}
+      shell: bash
+      run: bash scripts/release/publish-crates.sh "${{ inputs.version }}"
+    - name: Cleanup merged release branches
+      if: steps.create_github_release.outcome == 'success' && github.event_name == 'pull_request'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: python3 scripts/release/cleanup-release-branches.py --version "${{ inputs.version }}"

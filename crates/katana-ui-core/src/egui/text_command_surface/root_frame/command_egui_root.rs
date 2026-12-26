@@ -4,6 +4,7 @@ use super::{
     EguiTextCommandSurfaceRootDimensionsWire, EguiTextCommandSurfaceRootFrame,
     ROOT_CHILD_RECORD_SLOT_COUNT, RootRecordMaterial, hash_serialized,
 };
+use crate::egui::accesskit_frame::AccessKitEvidenceLedger;
 
 impl EguiTextCommandSurfaceRootDimensions {
     #[must_use]
@@ -67,8 +68,7 @@ pub(in super::super) fn build_frame(
     output: &EguiTextCommandSurfaceOutput,
     composite: &ArtifactCompositeFrame,
 ) -> Result<EguiTextCommandSurfaceRootFrame, String> {
-    let accessibility_hash =
-        super::super::super::accesskit_evidence::snapshot_hash(&output.accesskit_evidence)?;
+    let accessibility_hash = AccessKitEvidenceLedger::snapshot_hash(&output.accesskit_evidence)?;
     let bounds = composite.canvas.ui_rect();
     let dimensions = EguiTextCommandSurfaceRootDimensions {
         width: bounds.width,

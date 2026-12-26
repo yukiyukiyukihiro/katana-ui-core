@@ -10,7 +10,18 @@ pub(super) fn sha256(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
 
-pub(super) fn receipt(stage: &str, width: u32, height: u32, rgba: &[u8]) -> FullRootArtifact {
+pub(super) struct TestReceipt {
+    _directory: super::super::super::test_temp::TestTempDir,
+    artifact: FullRootArtifact,
+}
+
+impl TestReceipt {
+    pub(super) fn artifact(&self) -> &FullRootArtifact {
+        &self.artifact
+    }
+}
+
+pub(super) fn receipt(stage: &str, width: u32, height: u32, rgba: &[u8]) -> TestReceipt {
     let mut png = Vec::new();
     image::codecs::png::PngEncoder::new(&mut png)
         .write_image(rgba, width, height, ColorType::Rgba8.into())
@@ -33,24 +44,22 @@ pub(super) fn receipt(stage: &str, width: u32, height: u32, rgba: &[u8]) -> Full
         serde_json::to_vec(&manifest).expect("manifest encode"),
     )
     .expect("manifest write");
-    FullRootArtifact::from_test_parts(
-        stage.to_owned(),
-        png_path,
-        manifest_path,
-        width,
-        height,
-        record_hash,
-        pixel_hash,
-        sha256(&png),
-    )
+    TestReceipt {
+        _directory: dir,
+        artifact: FullRootArtifact::from_test_parts(
+            stage.to_owned(),
+            png_path,
+            manifest_path,
+            width,
+            height,
+            record_hash,
+            pixel_hash,
+            sha256(&png),
+        ),
+    }
 }
 
-pub(super) fn receipt_from_png(
-    stage: &str,
-    width: u32,
-    height: u32,
-    png: &[u8],
-) -> FullRootArtifact {
+pub(super) fn receipt_from_png(stage: &str, width: u32, height: u32, png: &[u8]) -> TestReceipt {
     let dir = tempfile_dir(stage);
     let png_path = dir.join(format!("{stage}.png"));
     let manifest_path = dir.join(format!("{stage}.manifest.json"));
@@ -70,16 +79,19 @@ pub(super) fn receipt_from_png(
         serde_json::to_vec(&manifest).expect("manifest encode"),
     )
     .expect("manifest write");
-    FullRootArtifact::from_test_parts(
-        stage.to_owned(),
-        png_path,
-        manifest_path,
-        width,
-        height,
-        record_hash,
-        pixel_hash,
-        png_sha,
-    )
+    TestReceipt {
+        _directory: dir,
+        artifact: FullRootArtifact::from_test_parts(
+            stage.to_owned(),
+            png_path,
+            manifest_path,
+            width,
+            height,
+            record_hash,
+            pixel_hash,
+            png_sha,
+        ),
+    }
 }
 
 #[test]
@@ -89,7 +101,7 @@ fn write_success_generates_motion_artifact() {
     with_fake_ffmpeg("#dimensions 0:2x1", |output| {
         let artifact = MotionArtifactWriter::new()
             .write(
-                &[first.clone(), second.clone()],
+                &[first.artifact().clone(), second.artifact().clone()],
                 output,
                 MotionArtifactSettings::new(2, 2, 1),
             )
@@ -108,7 +120,7 @@ fn write_rejects_invalid_and_non_rgba_png_payloads() {
     let output = tempfile_dir("motion-invalid-png-output");
     assert!(matches!(
         MotionArtifactWriter::new().write_full_root(
-            std::slice::from_ref(&invalid),
+            std::slice::from_ref(invalid.artifact()),
             &output,
             MotionArtifactSettings::new(1, 1, 1),
         ),
@@ -122,7 +134,7 @@ fn write_rejects_invalid_and_non_rgba_png_payloads() {
     let rgb = receipt_from_png("frame-000", 1, 1, &rgb_png);
     assert!(matches!(
         MotionArtifactWriter::new().write_full_root(
-            std::slice::from_ref(&rgb),
+            std::slice::from_ref(rgb.artifact()),
             &output,
             MotionArtifactSettings::new(1, 1, 1),
         ),
@@ -141,7 +153,7 @@ fn write_rejects_invalid_and_non_rgba_png_payloads() {
     let corrupt = receipt_from_png("frame-000", 1, 1, &corrupt_rgba_png);
     assert!(matches!(
         MotionArtifactWriter::new().write_full_root(
-            std::slice::from_ref(&corrupt),
+            std::slice::from_ref(corrupt.artifact()),
             &output,
             MotionArtifactSettings::new(1, 1, 1),
         ),
@@ -149,14 +161,9 @@ fn write_rejects_invalid_and_non_rgba_png_payloads() {
     ));
 }
 
-pub(super) fn tempfile_dir(label: &str) -> PathBuf {
+pub(super) fn tempfile_dir(label: &str) -> super::super::super::test_temp::TestTempDir {
     let sequence = TEMP_DIR_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let path = std::env::temp_dir().join(format!(
-        "kuc-motion-process-{}-{}-{}",
-        label,
-        std::process::id(),
-        sequence
-    ));
-    std::fs::create_dir_all(&path).expect("temp directory should create");
-    path
+    super::super::super::test_temp::TestTempDir::new(&format!(
+        "kuc-motion-process-{label}-{sequence}-"
+    ))
 }

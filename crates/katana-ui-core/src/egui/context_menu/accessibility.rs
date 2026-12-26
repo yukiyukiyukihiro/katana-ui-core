@@ -24,15 +24,15 @@ pub(super) fn publish_item(
             node.set_disabled();
         }
     });
-    crate::egui::text_command_surface::accesskit_evidence::record(
+    crate::egui::accesskit_frame::AccessKitEvidenceLedger::record(
         ui.ctx(),
-        crate::egui::text_command_surface::accesskit_evidence::AccessKitEvidence {
+        crate::egui::accesskit_frame::AccessKitEvidence {
             response_id: id,
             bounds,
             label,
             disabled: !item.enabled,
             target_identity: item.id.clone(),
-            target_class: crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::ContextMenuItem,
+            target_class: crate::egui::accesskit_frame::AccessKitTargetClass::ContextMenuItem,
         },
     );
 }

@@ -10,7 +10,7 @@ use super::super::command_chrome_types::{
     EguiCommandChromeOutput, RenderedAction,
 };
 use super::response::ActionResponses;
-use crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass;
+use crate::egui::accesskit_frame::AccessKitTargetClass;
 use crate::molecule::command_chrome::{
     CommandChromeAction, CommandChromeToolbar, CommandChromeToolbarEvent,
 };

@@ -39,20 +39,8 @@ impl SelectionDialogRetainedState {
                     operations,
                 )? {
                     self.selected = None;
-                    self.event(
-                        events,
-                        if include {
-                            SelectionDialogOperation::IncludeChanged {
-                                mode: target.clone(),
-                                value: value.clone(),
-                            }
-                        } else {
-                            SelectionDialogOperation::ExcludeChanged {
-                                mode: target.clone(),
-                                value: value.clone(),
-                            }
-                        },
-                    );
+                    let operation = filter_operation(include, target.clone(), value.clone());
+                    self.event(events, operation);
                 }
             }
         }
@@ -99,6 +87,18 @@ impl SelectionDialogRetainedState {
             }
         }
         Ok(())
+    }
+}
+
+fn filter_operation(
+    include: bool,
+    mode: super::KucDialogTarget,
+    value: String,
+) -> SelectionDialogOperation {
+    if include {
+        SelectionDialogOperation::IncludeChanged { mode, value }
+    } else {
+        SelectionDialogOperation::ExcludeChanged { mode, value }
     }
 }
 

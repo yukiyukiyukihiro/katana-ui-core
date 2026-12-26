@@ -111,15 +111,7 @@ fn append_control_operations(
     style: &CommandChromePaintStyle,
 ) {
     if control.state.action {
-        let fill = if control.state.disabled {
-            style.disabled_action_rgba
-        } else if control.state.active {
-            control.state.active_rgba
-        } else if control.state.hovered {
-            style.hovered_action_rgba
-        } else {
-            style.action_rgba
-        };
+        let fill = action_fill_color(control, style);
         operations.push(layered_fill(
             EguiCommandChromeDrawLayer::ActionFill,
             clip_bounds,
@@ -148,4 +140,20 @@ fn append_control_operations(
         raster_bounds,
         texture_from_raster(&control.raster),
     ));
+}
+
+fn action_fill_color(
+    control: &SearchControlPaintSource,
+    style: &CommandChromePaintStyle,
+) -> [u8; RGBA_CHANNEL_COUNT] {
+    match (
+        control.state.disabled,
+        control.state.active,
+        control.state.hovered,
+    ) {
+        (true, _, _) => style.disabled_action_rgba,
+        (false, true, _) => control.state.active_rgba,
+        (false, false, true) => style.hovered_action_rgba,
+        (false, false, false) => style.action_rgba,
+    }
 }

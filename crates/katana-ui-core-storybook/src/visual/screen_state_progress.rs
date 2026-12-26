@@ -53,18 +53,17 @@ impl StorybookScreenState {
         if option.setting != "progress.percent" {
             return false;
         }
-        let Some(percent) = parse_progress_percent(option.after) else {
-            return false;
-        };
-        self.settings_revision += 1;
-        self.progress_changed = true;
-        self.progress_percent = percent;
-        self.last_action = "settings_progress_option";
-        self.last_event = "atom_settings_changed";
-        self.last_setting = option.setting;
-        self.last_setting_value = option.after;
-        self.state_label = progress_bar_percent_state_label(percent);
-        true
+        parse_progress_percent(option.after).is_ok_and(|percent| {
+            self.settings_revision += 1;
+            self.progress_changed = true;
+            self.progress_percent = percent;
+            self.last_action = "settings_progress_option";
+            self.last_event = "atom_settings_changed";
+            self.last_setting = option.setting;
+            self.last_setting_value = option.after;
+            self.state_label = progress_bar_percent_state_label(percent);
+            true
+        })
     }
 
     fn apply_core_progress_percent(&mut self, percent: u8) {
@@ -101,11 +100,8 @@ const fn progress_state_label(percent: u8) -> &'static str {
     }
 }
 
-fn parse_progress_percent(value: &str) -> Option<u8> {
-    value
-        .parse::<u8>()
-        .ok()
-        .map(|it| it.min(PROGRESS_FULL_PERCENT))
+fn parse_progress_percent(value: &str) -> Result<u8, std::num::ParseIntError> {
+    value.parse::<u8>().map(|it| it.min(PROGRESS_FULL_PERCENT))
 }
 
 const fn progress_bar_percent_state_label(percent: u8) -> &'static str {
@@ -139,8 +135,11 @@ mod tests {
         );
         assert_eq!("percent=65", progress_state_label(PROGRESS_DEFAULT_PERCENT));
         assert_eq!("percent=changed", progress_state_label(1));
-        assert_eq!(Some(PROGRESS_FULL_PERCENT), parse_progress_percent("255"));
-        assert_eq!(None, parse_progress_percent("invalid"));
+        assert_eq!(Ok(PROGRESS_FULL_PERCENT), parse_progress_percent("255"));
+        assert!(parse_progress_percent("invalid").is_err());
+        assert!(parse_progress_percent("").is_err());
+        assert!(parse_progress_percent("256").is_err());
+        assert_eq!(parse_progress_percent("+1"), Ok(1));
 
         for (percent, expected) in [
             (PROGRESS_EMPTY_PERCENT, "progress_bar.percent=0"),

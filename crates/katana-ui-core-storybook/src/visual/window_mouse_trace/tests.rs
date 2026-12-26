@@ -26,10 +26,8 @@ impl MouseTraceWindow for FakeWindow {
 
 #[test]
 fn mouse_trace_writes_structured_json_for_present_and_missing_pointer() -> std::io::Result<()> {
-    let output = std::env::temp_dir().join(format!(
-        "katana-ui-core-mouse-trace-{}.jsonl",
-        std::process::id()
-    ));
+    let dir = tempfile::tempdir()?;
+    let output = dir.path().join("mouse-trace.jsonl");
     let output_string = output.to_string_lossy().into_owned();
     let state = trace_state();
     let present = FakeWindow {
@@ -60,8 +58,20 @@ fn mouse_trace_writes_structured_json_for_present_and_missing_pointer() -> std::
     assert_eq!(records[0]["text_selection_active"], true);
     assert_eq!(records[1]["x"], serde_json::Value::Null);
     assert_eq!(records[1]["y"], serde_json::Value::Null);
-    fs::remove_file(output)?;
-    Ok(())
+    dir.close()
+}
+
+#[test]
+fn mouse_trace_reports_write_failure_after_opening() -> std::io::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("trace.jsonl");
+    fs::write(&path, "existing")?;
+    let mut file = fs::File::open(&path)?;
+    let result = writer::append_trace_line(&mut file, &trace_state(), 1, None, 1, 1, false);
+    assert!(result.is_err());
+    drop(file);
+    assert_eq!(fs::read_to_string(path)?, "existing");
+    dir.close()
 }
 
 fn trace_state() -> StorybookWindowState {

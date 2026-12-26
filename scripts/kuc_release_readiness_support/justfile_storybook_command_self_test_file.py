@@ -47,10 +47,10 @@ def write_coverage_workflow_routing_self_test_files(
     coverage_condition = (
         "        # WHY: release PR は release-preflight の release-check が同じ strict coverage を実行する。\n"
         "        if: >-\n"
-        "          steps.reuse.outputs.reuse != 'true' && matrix.os == 'ubuntu-24.04' &&\n"
+        "          steps.reuse.outputs.reuse != 'true' && inputs.platform == 'ubuntu-24.04' &&\n"
         "          !startsWith(github.head_ref, 'release/v')\n"
         if skip_release_duplicate
-        else "        if: matrix.os == 'ubuntu-24.04'\n"
+        else "        if: inputs.platform == 'ubuntu-24.04'\n"
     )
     (workflows / "test-and-build.yml").write_text(
         "name: CI\nsteps:\n"
@@ -58,6 +58,7 @@ def write_coverage_workflow_routing_self_test_files(
         f"{coverage_condition}"
         "        env:\n"
         '          KUC_COVERAGE_EPHEMERAL_CLEANUP: "1"\n'
+        "        shell: bash\n"
         "        run: just coverage\n",
         encoding="utf-8",
     )
@@ -67,6 +68,7 @@ def write_coverage_workflow_routing_self_test_files(
         "      - name: Quality gate\n"
         "        # WHY: release PR は直後の release-check が同じ check を内包するため二重実行しない。\n"
         "        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/v')\n"
+        "        shell: bash\n"
         "        run: just check\n"
         "if: startsWith(github.head_ref, 'release/v')\n"
         'run: just VERSION="${{ steps.version.outputs.version }}" release-check\n',

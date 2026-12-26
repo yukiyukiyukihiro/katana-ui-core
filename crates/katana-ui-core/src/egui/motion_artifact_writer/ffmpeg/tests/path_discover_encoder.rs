@@ -24,7 +24,10 @@ impl Drop for PathEnvGuard {
 }
 
 #[cfg(unix)]
-pub(super) fn write_self_disabling_script(root: &std::path::Path, body: &str) -> PathBuf {
+pub(super) fn write_self_disabling_script(
+    root: &std::path::Path,
+    body: &str,
+) -> std::path::PathBuf {
     let path = root.join("ffmpeg");
     let body = format!("#!/bin/sh\n{body}\n");
     std::fs::write(&path, body).expect("script should write");
@@ -40,7 +43,8 @@ fn rejects_empty_version_output() {
         version: None,
         ..FakeFfmpegSpec::default()
     };
-    let script = install(&tempfile_dir("motion-ffmpeg-empty"), &spec);
+    let dir = tempfile_dir("motion-ffmpeg-empty");
+    let script = install(&dir, &spec);
     assert!(matches!(
         Ffmpeg::discover_at(&script),
         Err(MotionArtifactError::Encoder(_))
@@ -82,10 +86,8 @@ fn discover_rejects_encoder_and_muxer_failures() {
         "required video muxer",
     ];
     for (index, spec) in cases.iter().enumerate() {
-        let script = install(
-            &tempfile_dir(&format!("motion-ffmpeg-discovery-failure-{index}")),
-            spec,
-        );
+        let dir = tempfile_dir(&format!("motion-ffmpeg-discovery-failure-{index}"));
+        let script = install(&dir, spec);
         let error = Ffmpeg::discover_at(&script).expect_err("discovery must fail");
         assert!(
             error.to_string().contains(expected[index]),
@@ -147,8 +149,6 @@ fn find_executable_discovers_from_temp_path() {
     drop(_path_guard);
 }
 
-pub(super) fn tempfile_dir(label: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("kuc-motion-{label}-{}", std::process::id()));
-    std::fs::create_dir_all(&path).expect("dir should create");
-    path
+pub(super) fn tempfile_dir(label: &str) -> super::super::super::test_temp::TestTempDir {
+    super::super::super::test_temp::TestTempDir::new(&format!("kuc-motion-{label}-"))
 }

@@ -1,10 +1,9 @@
 //! Generic current-frame interaction requests for the retained command surface.
 
-use super::super::accesskit_evidence::{
-    AccessKitEvidence, AccessKitTargetClass, BoundAccessKitEvidence,
-};
+use super::super::accesskit_evidence::BoundAccessKitEvidence;
 use super::super::types::EguiTextCommandSurfaceOutput;
 use super::root_event::KucRootEventBatchContext;
+use crate::egui::accesskit_frame::{AccessKitEvidence, AccessKitTargetClass};
 use crate::egui::command_chrome::{
     EguiCommandChromeActionFrame, EguiCommandChromeFrameRecord, EguiCommandChromeSearchFrameRecord,
 };

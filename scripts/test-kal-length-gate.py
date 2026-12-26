@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """公開KALとKUCの式macroガードを通常のast-lint経路で回帰確認する。"""
 import importlib.util
+import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -8,18 +10,48 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def check_fixture(source):
+def check_fixture(source, path="crates/fixture.rs"):
     with tempfile.TemporaryDirectory(prefix="kal-length-regression-") as directory:
         root = Path(directory)
-        (root / "crates").mkdir()
+        for directory_name in json.loads((ROOT / "kal.json").read_text())["source_roots"]:
+            (root / directory_name).mkdir()
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / "kal.json").write_text((ROOT / "kal.json").read_text())
-        (root / "crates/fixture.rs").write_text(source)
-        return subprocess.run(["kal", "check"], cwd=root, text=True, capture_output=True)
+        (root / path).write_text(source)
+        return subprocess.run([os.getenv("KAL_BIN", "kal"), "check"], cwd=root, text=True, capture_output=True)
+
+
+def check_file_boundaries():
+    for path, inline in [
+        ("crates/lib.rs", False), ("crates/fixture/src/lib.rs", True),
+        ("crates/fixture/tests/public.rs", False), ("tests/support/mod.rs", False),
+        ("storybook/src/demo.rs", False), ("examples/app/src/main.rs", False),
+    ]:
+        for count in (200, 201):
+            body = "".join(f"const FIELD_{i}: u8 = 0;\n" for i in range(count - 3 * inline))
+            source = "#[cfg(test)]\nmod tests {\n" + body + "}\n" if inline else body
+            assert len(source.splitlines()) == count
+            result = check_fixture(source, path)
+            output = result.stdout + result.stderr
+            assert (result.returncode == 0) == (count == 200), (path, output)
+            assert ("file-length" in output) == (count == 201), (path, output)
+
+
+def check_diagnostics():
+    for rule, source in [
+        ("silent-fallback", 'fn parse(v: &str) -> Option<u8> { v.parse().ok() }'),
+        ("nesting-depth", "fn nested(x: bool) { if x { if x { if x { if x {} } } } }"),
+    ]:
+        result = check_fixture(source)
+        output = result.stdout + result.stderr
+        assert result.returncode != 0 and rule in output, (rule, output)
 
 
 def main():
     short = check_fixture("fn small() { let _value = (); }\n")
     assert short.returncode == 0, short.stdout + short.stderr
+    check_file_boundaries()
+    check_diagnostics()
     prelude = "#[cfg(test)]\nmod tests;\n\n"
     for count in (70, 210, 330):
         body = "\n".join(f"    let _step_{index} = ();" for index in range(count))

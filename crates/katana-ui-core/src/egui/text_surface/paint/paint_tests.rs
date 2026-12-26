@@ -11,6 +11,9 @@ use crate::theme::{FontFamily, FontToken};
 use std::cell::RefCell;
 use std::rc::Rc;
 
+const TILE_COVERAGE_WIDTH: usize = 13;
+const TILE_COVERAGE_HEIGHT: usize = 7;
+
 #[test]
 fn texture_tiles_preserve_pixels_and_partition_scaled_bounds() {
     let pixels = (0_u8..15)
@@ -35,20 +38,36 @@ fn texture_tiles_preserve_pixels_and_partition_scaled_bounds() {
             }
         }
         assert_eq!(restored, pixels);
-        let mut coverage = [0_u8; 13 * 7];
+        let mut coverage = [0_u8; TILE_COVERAGE_WIDTH * TILE_COVERAGE_HEIGHT];
         for (bounds, tile) in super::texture_tiles(UiRect::new(-4, 7, 13, 7), &texture, limit) {
             assert!(tile.width as usize <= limit && tile.height as usize <= limit);
             let left = usize::try_from(bounds.x + 4).expect("left");
             let top = usize::try_from(bounds.y - 7).expect("top");
             assert!(left + bounds.width as usize <= 13);
             assert!(top + bounds.height as usize <= 7);
-            for y in top..top + bounds.height as usize {
-                for x in left..left + bounds.width as usize {
-                    coverage[y * 13 + x] += 1;
-                }
-            }
+            mark_coverage(
+                &mut coverage,
+                left,
+                top,
+                bounds.width as usize,
+                bounds.height as usize,
+            );
         }
         assert!(coverage.iter().all(|count| *count == 1));
+    }
+}
+
+fn mark_coverage(
+    coverage: &mut [u8; TILE_COVERAGE_WIDTH * TILE_COVERAGE_HEIGHT],
+    left: usize,
+    top: usize,
+    width: usize,
+    height: usize,
+) {
+    for y in top..top + height {
+        for x in left..left + width {
+            coverage[y * TILE_COVERAGE_WIDTH + x] += 1;
+        }
     }
 }
 

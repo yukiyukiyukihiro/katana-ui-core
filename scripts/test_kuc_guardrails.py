@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import unittest
 
+from guardrail_cases.artifact_conversion import ArtifactConversionTest
 from guardrail_cases.framework import FrameworkTest
 from guardrail_cases.module_sources import ModuleSourceTest
 from guardrail_cases.preset_tabs import PresetTabsTest

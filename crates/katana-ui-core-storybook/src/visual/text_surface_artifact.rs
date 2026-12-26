@@ -1,16 +1,13 @@
-use image::codecs::gif::GifEncoder;
-use image::{Delay, Frame, RgbaImage};
+#[cfg(test)]
+pub(super) use super::artifact_io::image_for_pixels;
+pub(super) use super::artifact_io::{write_gif, write_png};
 use katana_ui_core::egui::artifact_compositor::{
     ArtifactCanvasBounds, ArtifactCompositeRequest, ArtifactCompositor, ArtifactPaintPlanRef,
 };
 use katana_ui_core::egui::text_surface::TextSurfaceArtifactFrame;
 use katana_ui_core::render_model::UiRect;
-use std::fs::File;
-use std::path::Path;
 
 pub(super) const RGBA_CHANNELS: usize = 4;
-const GIF_FRAME_DELAY_MS: u32 = 160;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct TextSurfacePlanPixels {
     pub(super) width: u32,
@@ -42,33 +39,18 @@ pub(super) fn render_artifact_frame(
     })
 }
 
-pub(super) fn write_png(pixels: &TextSurfacePlanPixels, path: &Path) -> image::ImageResult<()> {
-    image_for_pixels(pixels)?.save(path)
-}
+impl super::artifact_io::ArtifactPixels for TextSurfacePlanPixels {
+    fn width(&self) -> u32 {
+        self.width
+    }
 
-pub(super) fn write_gif(frames: &[TextSurfacePlanPixels], path: &Path) -> image::ImageResult<()> {
-    let file = File::create(path)?;
-    let mut encoder = GifEncoder::new(file);
-    let animation = frames
-        .iter()
-        .map(|pixels| {
-            Ok(Frame::from_parts(
-                image_for_pixels(pixels)?,
-                0,
-                0,
-                Delay::from_numer_denom_ms(GIF_FRAME_DELAY_MS, 1),
-            ))
-        })
-        .collect::<image::ImageResult<Vec<_>>>()?;
-    encoder.encode_frames(animation)
-}
+    fn height(&self) -> u32 {
+        self.height
+    }
 
-fn image_for_pixels(pixels: &TextSurfacePlanPixels) -> image::ImageResult<RgbaImage> {
-    RgbaImage::from_raw(pixels.width, pixels.height, pixels.rgba.clone()).ok_or_else(|| {
-        image::ImageError::Parameter(image::error::ParameterError::from_kind(
-            image::error::ParameterErrorKind::DimensionMismatch,
-        ))
-    })
+    fn rgba(&self) -> &[u8] {
+        &self.rgba
+    }
 }
 
 #[cfg(test)]

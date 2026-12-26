@@ -60,11 +60,26 @@ fn modal_size(value: &str) -> UiModalSize {
 }
 
 fn custom_size(value: &str) -> UiModalSize {
-    let width_px = value
-        .trim_start_matches("custom:")
-        .trim_end_matches("px")
-        .parse::<u16>()
-        .ok()
-        .unwrap_or(0);
-    UiModalSize::Custom { width_px }
+    let width = value.trim_start_matches("custom:").trim_end_matches("px");
+    /* WHY: 不正な指定もカスタム幅として扱い、通常サイズへの切り替えを防ぐ。 */
+    match width.parse::<u16>() {
+        Ok(width_px) => UiModalSize::Custom { width_px },
+        Err(_) => UiModalSize::Custom { width_px: 0 },
+    }
+}
+
+#[cfg(test)]
+mod width_tests {
+    use super::*;
+
+    #[test]
+    fn custom_width_preserves_zero_on_invalid_input() {
+        for input in ["custom:px", "custom:65536px", "custom:-1px"] {
+            assert_eq!(modal_size(input), UiModalSize::Custom { width_px: 0 });
+        }
+        assert_eq!(
+            modal_size("custom:+8px"),
+            UiModalSize::Custom { width_px: 8 }
+        );
+    }
 }

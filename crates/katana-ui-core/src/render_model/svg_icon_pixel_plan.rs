@@ -88,21 +88,47 @@ fn parse_view_box(value: &str) -> Option<UiSvgIconViewBox> {
     let mut parts = value
         .split(|character: char| character.is_ascii_whitespace() || character == ',')
         .filter(|part| !part.is_empty());
-    let x = parse_i32(parts.next()?)?;
-    let y = parse_i32(parts.next()?)?;
-    let width = parse_positive_u32(parts.next()?)?;
-    let height = parse_positive_u32(parts.next()?)?;
+    let fields = [parts.next()?, parts.next()?, parts.next()?, parts.next()?];
     if parts.next().is_some() {
         return None;
     }
-    Some(UiSvgIconViewBox::new(x, y, width, height))
+    /* WHY: 位置は負でもよいが、幅と高さが正の矩形だけを描画可能とする。 */
+    match parse_rectangle(fields) {
+        Ok(rect) if rect.width > 0 && rect.height > 0 => Some(rect),
+        _ => None,
+    }
 }
 
-fn parse_i32(value: &str) -> Option<i32> {
-    value.parse::<i32>().ok()
+const VIEW_BOX_FIELD_COUNT: usize = 4;
+
+fn parse_rectangle(
+    [x, y, width, height]: [&str; VIEW_BOX_FIELD_COUNT],
+) -> Result<UiSvgIconViewBox, std::num::ParseIntError> {
+    Ok(UiSvgIconViewBox::new(
+        x.parse()?,
+        y.parse()?,
+        width.parse()?,
+        height.parse()?,
+    ))
 }
 
-fn parse_positive_u32(value: &str) -> Option<u32> {
-    let parsed = value.parse::<u32>().ok()?;
-    (parsed > 0).then_some(parsed)
+#[cfg(test)]
+mod view_box_tests {
+    use super::*;
+
+    #[test]
+    fn signed_origin_and_positive_dimensions_are_checked_independently() {
+        let rect = parse_view_box("-2147483648,+1,+2,3");
+        assert_eq!(rect, Some(UiSvgIconViewBox::new(i32::MIN, 1, 2, 3)));
+        for invalid in [
+            "0 0 0 2",
+            "0 0 2 0",
+            "0 0 1 -1",
+            "0 0 1 2 3",
+            "+ 1 2 3",
+            "0 0 4294967296 1",
+        ] {
+            assert!(parse_view_box(invalid).is_none());
+        }
+    }
 }

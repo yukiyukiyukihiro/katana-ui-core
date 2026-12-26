@@ -1,5 +1,5 @@
-use super::super::accesskit_evidence::AccessKitTargetClass;
 use super::global_actions::{KucGlobalActionEvent, KucGlobalActionsProjection};
+use crate::egui::accesskit_frame::AccessKitTargetClass;
 use crate::egui::command_chrome::{CommandChromePaintStyle, CommandChromeRasterStyle};
 use crate::egui::raster_extent::LogicalRasterExtent;
 use crate::egui::tab_strip_paint::{TabStripPaintPlan, TabStripPaintTexture};

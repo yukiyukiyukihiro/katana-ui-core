@@ -1,5 +1,5 @@
 use super::{
-    AccessKitTargetClass, EguiTextCommandSurfaceRootOutput, KucAccessKitNodeObservation, KucBounds,
+    EguiTextCommandSurfaceRootOutput, KucAccessKitNodeObservation, KucBounds,
     KucLiveUnicodeObservation, UiRect,
 };
 impl KucLiveUnicodeObservation {
@@ -9,14 +9,11 @@ impl KucLiveUnicodeObservation {
     ) -> (Option<u64>, Option<KucAccessKitNodeObservation>) {
         let raster = &output.evidence_text.raster;
         let surface = output.evidence_text.record.frame.surface_bounds;
-        let accesskit_node_id = output
-            .accesskit_evidence
-            .iter()
-            .find(|entry| {
-                entry.target_class == AccessKitTargetClass::TextSurfaceContextTarget
-                    && entry.bounds == surface
-            })
-            .map(|entry| entry.response_id.value());
+        let accesskit_node_id = crate::egui::accesskit_frame::AccessKitEvidence::document_response(
+            &output.accesskit_evidence,
+            surface,
+        )
+        .map(|id| id.value());
         let accesskit = output
             .accesskit_text_input_nodes
             .iter()

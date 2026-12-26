@@ -12,8 +12,6 @@ use image::ImageEncoder;
 
 use sha2::{Digest, Sha256};
 
-use std::path::PathBuf;
-
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static TEMP_DIR_SEQUENCE: AtomicU64 = AtomicU64::new(0);

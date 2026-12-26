@@ -14,6 +14,10 @@ mod queries;
 #[cfg(test)]
 mod tests;
 
+const SPLIT_DEFAULT_RATIO: u8 = 26;
+const SPLIT_MIN_RATIO: u8 = 18;
+const SPLIT_MAX_RATIO: u8 = 50;
+
 #[derive(Debug, Clone)]
 pub struct ConsumerApp {
     search: Input,
@@ -33,22 +37,22 @@ impl ConsumerApp {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            search: fixtures::search_input(),
-            quick_search: fixtures::quick_search_box(),
-            workspace_select: fixtures::workspace_select(),
-            symbol_combo: fixtures::symbol_combo(),
-            notes: fixtures::notes_area(),
-            preview: fixtures::preview_surface(),
-            tabs: fixtures::workspace_tabs(),
-            navigation: fixtures::navigation_list(),
-            navigation_scroll: fixtures::navigation_scroll(),
+            search: fixtures::Fixtures::search_input(),
+            quick_search: fixtures::Fixtures::quick_search_box(),
+            workspace_select: fixtures::Fixtures::workspace_select(),
+            symbol_combo: fixtures::Fixtures::symbol_combo(),
+            notes: fixtures::Fixtures::notes_area(),
+            preview: fixtures::Fixtures::preview_surface(),
+            tabs: fixtures::Fixtures::workspace_tabs(),
+            navigation: fixtures::Fixtures::navigation_list(),
+            navigation_scroll: fixtures::Fixtures::navigation_scroll(),
             split: SplitPane::new()
                 .axis(SplitPaneAxis::Horizontal)
-                .ratio_percent(26)
-                .min_percent(18)
-                .max_percent(50)
+                .ratio_percent(SPLIT_DEFAULT_RATIO)
+                .min_percent(SPLIT_MIN_RATIO)
+                .max_percent(SPLIT_MAX_RATIO)
                 .resize_mode(SplitPaneResizeMode::PointerAndKeyboard),
-            data_grid: fixtures::data_grid(),
+            data_grid: fixtures::Fixtures::data_grid(),
         }
     }
 
@@ -72,7 +76,7 @@ impl ConsumerApp {
     }
 
     fn main_panel(&self) -> Column {
-        fixtures::main_panel(
+        fixtures::Fixtures::main_panel(
             self.tabs.clone(),
             self.search.clone(),
             self.quick_search.clone(),
@@ -91,7 +95,9 @@ impl Default for ConsumerApp {
     }
 }
 
-#[must_use]
-pub fn root_kind(tree: &UiTree) -> UiNodeKind {
-    tree.root().kind()
+impl ConsumerApp {
+    #[must_use]
+    pub fn root_kind(tree: &UiTree) -> UiNodeKind {
+        tree.root().kind()
+    }
 }
