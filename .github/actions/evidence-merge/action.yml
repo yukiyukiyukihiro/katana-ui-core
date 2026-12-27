@@ -26,7 +26,7 @@ runs:
 
     - name: Install just for final evidence merge
       if: success()
-      uses: taiki-e/install-action@eab514b2fc3c724850719e922b511e378a80343b # just
+      uses: taiki-e/install-action@eaf2f5d8c222536e2dcd3c9c17a3c4e65f09380b # just
 
     - name: Merge source-bound release evidence
       id: merge_release_evidence

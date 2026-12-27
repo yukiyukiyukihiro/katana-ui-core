@@ -74,5 +74,8 @@ mod settings_controls_cover_all;
 #[path = "app_primitives_contract/sidebar_handles_all_modes.rs"]
 mod sidebar_handles_all_modes;
 
+#[path = "app_primitives_contract/numeric_input.rs"]
+mod numeric_input;
+
 #[path = "app_primitives_contract/typed_event_events.rs"]
 mod typed_event_events;

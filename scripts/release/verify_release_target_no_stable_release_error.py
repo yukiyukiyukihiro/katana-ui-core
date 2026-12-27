@@ -41,7 +41,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--repo",
-        default="HiroyukiFuruno/katana-ui-core",
+        default="yukiyukiyukihiro/katana-ui-core",
         help="GitHub repository used to resolve published stable releases",
     )
     parser.add_argument(

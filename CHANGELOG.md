@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-28
+
+### Fixed
+
+- Reject invalid sidebar widths and virtual list offsets without emitting change events. The controls consume the input and report the rejection in the callback log.
+
+### Changed
+
+- Refresh both Cargo lockfiles and GitHub Actions. Use the current repository address for package metadata and release checks.
+
 ## [0.9.1] - 2026-12-26
 
 ### Changed
