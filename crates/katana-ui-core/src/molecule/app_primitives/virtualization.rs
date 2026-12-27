@@ -69,8 +69,17 @@ impl ComponentAction for VirtualizedList {
         }
         match action {
             UiAction::SetValue { value, .. } => {
-                self.config.viewport_offset =
-                    value.parse::<u32>().unwrap_or(self.config.viewport_offset);
+                self.config.viewport_offset = match value.parse::<u32>() {
+                    Ok(offset) => offset,
+                    Err(error) => {
+                        self.last_event = VirtualizedEvent::None;
+                        return UiActionResult::rejected_integer(
+                            self.state_id.clone(),
+                            before,
+                            error,
+                        );
+                    }
+                };
                 self.last_event = VirtualizedEvent::Scrolled(self.visible_range());
             }
             UiAction::SetSelectedIndex { selected_index, .. } => {

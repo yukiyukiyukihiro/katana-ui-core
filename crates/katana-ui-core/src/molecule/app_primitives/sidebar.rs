@@ -102,7 +102,17 @@ impl ComponentAction for CollapsibleSidebar {
                 self.last_event = SidebarEvent::ModeChanged(self.mode);
             }
             UiAction::SetValue { value, .. } => {
-                let width = value.parse::<u16>().unwrap_or(self.width.current);
+                let width = match value.parse::<u16>() {
+                    Ok(width) => width,
+                    Err(error) => {
+                        self.last_event = SidebarEvent::None;
+                        return UiActionResult::rejected_integer(
+                            self.state_id.clone(),
+                            before,
+                            error,
+                        );
+                    }
+                };
                 self.width.current = width.clamp(self.width.min, self.width.max);
                 self.last_event =
                     SidebarEvent::WidthChanged(self.width.current, self.width.persist_id.clone());

@@ -12,7 +12,7 @@ VERSION := env_var_or_default("VERSION", `awk -F '"' '/^version = / { print $2; 
 VERSION_BARE := replace(VERSION, "v", "")
 COVERAGE_MIN_LINES := "100"
 COVERAGE_IMAGE := "katana-ui-core-coverage:rust-1.97.1-cli-0.9.4"
-RELEASE_REPO := env_var_or_default("RELEASE_REPO", "HiroyukiFuruno/katana-ui-core")
+RELEASE_REPO := env_var_or_default("RELEASE_REPO", "yukiyukiyukihiro/katana-ui-core")
 KAL_VERSION := "0.7.0"
 KAL_ROOT := REPO_ROOT / ("tmp/tools/kal-" + KAL_VERSION)
 KAL_LOCAL := KAL_ROOT / "bin" / (if os() == "windows" { "kal.exe" } else { "kal" })

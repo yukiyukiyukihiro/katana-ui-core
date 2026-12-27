@@ -61,7 +61,7 @@ class ScopedCiContractTests(unittest.TestCase):
                 self.assertIn("check-scoped-validation.py --base", scoped)
                 self.assertIn("--documentation", scoped)
                 self.assertIn("Install just for scoped contracts", scoped)
-                self.assertIn("taiki-e/install-action@eab514b2fc3c724850719e922b511e378a80343b", scoped)
+                self.assertIn("taiki-e/install-action@eaf2f5d8c222536e2dcd3c9c17a3c4e65f09380b", scoped)
 
     def test_metadata_preflight_writes_a_current_head_attestation(self) -> None:
         source = workflow_source((ROOT / ".github/workflows/release-preflight.yml"))

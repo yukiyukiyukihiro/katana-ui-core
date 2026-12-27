@@ -55,9 +55,32 @@ impl UiActionResult {
         before: UiInteractionState,
         after: UiInteractionState,
     ) -> Self {
+        Self::consumed(target, action.callback_log_action(), before, after)
+    }
+
+    /* WHY: 入力の消費と値の更新を分け、拒否時のログには入力文字列を含めない。 */
+    pub(crate) fn rejected_integer(
+        target: UiStateId,
+        state: UiInteractionState,
+        error: std::num::ParseIntError,
+    ) -> Self {
+        Self::consumed(
+            target,
+            format!("set_value_rejected: {error}"),
+            state.clone(),
+            state,
+        )
+    }
+
+    fn consumed(
+        target: UiStateId,
+        action: String,
+        before: UiInteractionState,
+        after: UiInteractionState,
+    ) -> Self {
         let callback_log = vec![UiCallbackLog::new(
             target.clone(),
-            action.callback_log_action(),
+            action,
             before.summary(),
             after.summary(),
         )];
