@@ -141,15 +141,7 @@ fn keyboard_and_scroll(
     routing: OrderedKeyboardRouting<'_>,
     preceding_events: Vec<TextSurfaceEvent>,
 ) -> Vec<TextSurfaceEvent> {
-    let mut events = apply_keyboard(
-        ui,
-        surface,
-        layout,
-        input_policy,
-        routing.handler,
-        routing.refresh,
-        preceding_events,
-    );
+    let mut events = apply_keyboard(ui, surface, layout, input_policy, routing, preceding_events);
     let scroll = ui.input(|input| input.smooth_scroll_delta());
     if scroll != egui::Vec2::ZERO && (response.hovered() || response.has_focus()) {
         events.extend(

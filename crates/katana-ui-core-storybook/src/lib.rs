@@ -10,6 +10,8 @@ mod storybook_svg_fixtures;
 mod system;
 #[cfg(test)]
 mod test_assert;
+#[cfg(test)]
+mod test_temp;
 mod visual;
 
 /// Private Storybook's thin bridge to the registry-safe raster host.

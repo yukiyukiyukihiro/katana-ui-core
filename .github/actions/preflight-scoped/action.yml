@@ -1,0 +1,85 @@
+name: Recheck scoped admission and evidence
+description: Recheck scoped admission and evidence for the checked-out candidate
+inputs:
+  scope:
+    description: Validation scope selected for the current head
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Install just for scoped contracts
+      if: inputs.scope == 'automation'
+      uses: taiki-e/install-action@eab514b2fc3c724850719e922b511e378a80343b # just
+    - name: Recheck scoped source, trusted prior CI, and local contracts
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        REPOSITORY: ${{ github.repository }}
+      run: |
+        test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"
+        scope="$(python3 scripts/release/validation_scope.py --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA")"
+        test "$scope" = automation || test "$scope" = documentation || test "$scope" = release-metadata
+        git diff --check "$PR_BASE_SHA" "$PR_HEAD_SHA"
+        case "$scope" in
+          documentation) python3 scripts/release/check-scoped-validation.py --documentation && python3 scripts/hooks/docs_scope.py validate --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA" ;;
+          automation) python3 scripts/release/check-scoped-validation.py --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA" ;;
+          release-metadata)
+            base_scope="$(mktemp -d "$RUNNER_TEMP/kuc-base-scope.XXXXXXXX")"
+            git archive "$PR_BASE_SHA" scripts/release | tar -x -C "$base_scope"
+            test "$(python3 -I "$base_scope/scripts/release/validation_scope.py" --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA")" = release-metadata
+            ;;
+          *) exit 1 ;;
+        esac
+    - name: Install Rust for release metadata attestation
+      if: inputs.scope == 'release-metadata'
+      uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      with:
+        toolchain: stable
+    - name: Verify metadata release candidate and write attestation
+      if: inputs.scope == 'release-metadata'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_HEAD_REF: ${{ github.head_ref }}
+        REPOSITORY: ${{ github.repository }}
+        ATTESTATION: ${{ runner.temp }}/kuc-release-metadata-attestation/metadata-attestation.json
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/kuc-trusted-base"
+        git archive "$PR_BASE_SHA" scripts/release | tar -x -C "$RUNNER_TEMP/kuc-trusted-base"
+        python3 "$RUNNER_TEMP/kuc-trusted-base/scripts/release/metadata_pipeline.py" attest \
+          --repo . \
+          --base-sha "$PR_BASE_SHA" \
+          --head-sha "$PR_HEAD_SHA" \
+          --head-ref "$PR_HEAD_REF" \
+          --repository "$REPOSITORY" \
+          --run-id "$GITHUB_RUN_ID" \
+          --output "$ATTESTATION"
+    - name: Upload release metadata attestation
+      if: inputs.scope == 'release-metadata'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: kuc-release-metadata-attestation
+        path: ${{ runner.temp }}/kuc-release-metadata-attestation/metadata-attestation.json
+        if-no-files-found: error
+        archive: true
+    - name: Preserve release full-gate admission (full fallback only)
+      if: inputs.scope != 'release-metadata'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: python3 scripts/release/assert-full-gate-admission.py
+    - name: Verify metadata candidate admission
+      if: inputs.scope == 'release-metadata'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if [[ "${{ github.event.pull_request.draft }}" == true ]]; then
+          echo "::error::Metadata-scoped release verification awaits Ready for review; Draft is not accepted."
+          exit 1
+        fi
+        python3 scripts/release/assert-full-gate-admission.py --metadata-scope

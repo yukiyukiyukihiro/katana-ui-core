@@ -2,7 +2,8 @@ use super::*;
 
 #[cfg(unix)]
 #[test]
-fn pinned_directories_reject_late_output_entries_without_changing_receipts() {
+fn pinned_directories_reject_late_output_entries_without_changing_receipts() -> std::io::Result<()>
+{
     for target_name in [
         VARIABLE_VIEWPORT_GIF_FILENAME,
         VARIABLE_VIEWPORT_MP4_FILENAME,
@@ -28,16 +29,14 @@ fn pinned_directories_reject_late_output_entries_without_changing_receipts() {
 
             install_late_output_entry(entry_kind, &source, &target, &input);
 
-            let original_target_bytes = std::fs::read(&target).ok();
-            let original_link = std::fs::read_link(&target).ok();
+            let original = late_entry(&target, entry_kind)?;
             assert_eq!(
                 publish_scratch_file(&staged, &output_capability, target_name, &target),
                 Err(VariableViewportMotionArtifactError::OccupiedOutputTarget {
                     path: target.clone(),
                 })
             );
-            assert_eq!(std::fs::read(&target).ok(), original_target_bytes);
-            assert_eq!(std::fs::read_link(&target).ok(), original_link);
+            assert_eq!(late_entry(&target, entry_kind)?, original);
             assert_eq!(
                 std::fs::read(&staged).expect("staged output should remain readable"),
                 b"staged output"
@@ -45,6 +44,39 @@ fn pinned_directories_reject_late_output_entries_without_changing_receipts() {
             assert_receipt_snapshot_is_preserved(&sequence, &input);
         }
     }
+    Ok(())
+}
+
+#[cfg(unix)]
+#[derive(Debug, PartialEq, Eq)]
+struct LateEntry {
+    identity: (u64, u64),
+    link: Option<std::path::PathBuf>,
+    contents: Option<Vec<u8>>,
+}
+
+#[cfg(unix)]
+fn late_entry(path: &Path, kind: ReplacementKind) -> std::io::Result<LateEntry> {
+    use std::os::unix::fs::MetadataExt;
+    let metadata = std::fs::symlink_metadata(path)?;
+    let is_link = matches!(
+        kind,
+        ReplacementKind::Symlink | ReplacementKind::DanglingSymlink
+    );
+    assert_eq!(metadata.is_symlink(), is_link);
+    let link = is_link.then(|| std::fs::read_link(path)).transpose()?;
+    let contents = if matches!(kind, ReplacementKind::DanglingSymlink) {
+        let missing = std::fs::read(path).expect_err("dangling link must remain unresolved");
+        assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
+        None
+    } else {
+        Some(std::fs::read(path)?)
+    };
+    Ok(LateEntry {
+        identity: (metadata.dev(), metadata.ino()),
+        link,
+        contents,
+    })
 }
 
 #[cfg(unix)]

@@ -1,5 +1,6 @@
 from guardrails.python_source import read_support
 from .missing_tokens import path_label
+from .coverage_requirements import STRICT_COVERAGE_CONDITION
 
 
 def check_report_transaction(root, coverage_script, coverage_source, failures):
@@ -27,9 +28,7 @@ def check_report_transaction(root, coverage_script, coverage_source, failures):
     )
     lcov_report = coverage_source.rfind('--output-path "${coverage_lcov_path}"')
     transaction_commit = coverage_source.rfind("coverage_transaction_active=0")
-    strict_report = coverage_source.rfind(
-        'if python3 scripts/assert-strict-coverage-lcov.py "${coverage_lcov_path}"; then'
-    )
+    strict_report = coverage_source.rfind(STRICT_COVERAGE_CONDITION)
     strict_pass = coverage_source.rfind(
         'write_coverage_strict_state "passed:${pending_profile_signature}"'
     )

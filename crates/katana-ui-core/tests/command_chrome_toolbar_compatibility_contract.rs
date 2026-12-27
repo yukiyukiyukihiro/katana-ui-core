@@ -3,18 +3,14 @@ use katana_ui_core::molecule::toolbar::{
 };
 
 #[test]
-fn legacy_toolbar_action_and_options_keep_their_serialized_public_shape() {
+fn legacy_toolbar_action_and_options_keep_their_serialized_public_shape()
+-> Result<(), serde_json::Error> {
     let action = ToolbarAction::new("save", "Save")
         .tooltip("Save document")
         .accessibility_label("Save document");
     let options = ToolbarOptions::new().action(action);
 
-    let action_json = serde_json::to_value(&options);
-
-    assert!(action_json.is_ok());
-    let Ok(action_json) = action_json else {
-        return;
-    };
+    let action_json = serde_json::to_value(&options)?;
     assert_eq!(
         Some("IconLeading"),
         action_json.get("display_mode").and_then(|it| it.as_str())
@@ -25,6 +21,7 @@ fn legacy_toolbar_action_and_options_keep_their_serialized_public_shape() {
         Some("Save document"),
         action_json["actions"][0]["accessibility_label"].as_str()
     );
+    Ok(())
 }
 
 #[test]

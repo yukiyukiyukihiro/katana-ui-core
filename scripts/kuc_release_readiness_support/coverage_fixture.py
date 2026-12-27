@@ -103,7 +103,8 @@ def write_coverage_fixture(scripts):
         "  --ignore-filename-regex '(^|/)(tests/|[^/]+_tests/|tests\\.rs$|[^/]+_tests\\.rs$)'\n"
         'write_coverage_profile_state "${pending_profile_signature}"\n'
         "coverage_transaction_active=0\n"
-        'if python3 scripts/assert-strict-coverage-lcov.py "${coverage_lcov_path}"; then\n'
+        'if python3 scripts/assert-strict-coverage-lcov.py "${coverage_lcov_path}" &&\n'
+        '   python3 scripts/diagnostics_coverage/check.py "${coverage_lcov_path}"; then\n'
         '  write_coverage_strict_state "passed:${pending_profile_signature}"\n'
         "else\n"
         '  write_coverage_strict_state "failed:${pending_profile_signature}"\n'

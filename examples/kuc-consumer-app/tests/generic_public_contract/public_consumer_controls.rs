@@ -5,7 +5,7 @@ fn consumer_default_and_binary_report_the_rendered_public_root()
 -> Result<(), Box<dyn std::error::Error>> {
     let app = ConsumerApp::default();
     let tree = app.render();
-    assert_eq!(UiNodeKind::Panel, root_kind(&tree));
+    assert_eq!(UiNodeKind::Panel, ConsumerApp::root_kind(&tree));
 
     let output = Command::new(env!("CARGO_BIN_EXE_kuc-consumer-app")).output()?;
     assert!(output.status.success());

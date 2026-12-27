@@ -1,5 +1,22 @@
 use super::*;
 
+fn update_tab_rects(update: &egui::accesskit::TreeUpdate, tabs: &mut [(usize, egui::Rect)]) {
+    for (index, rect) in tabs {
+        let label = format!("Overflow tab number {index}");
+        let Some(value) = update.nodes.iter().find_map(|(_, node)| {
+            (node.label() == Some(label.as_str()))
+                .then(|| node.bounds())
+                .flatten()
+        }) else {
+            continue;
+        };
+        *rect = egui::Rect::from_min_max(
+            egui::pos2(value.x0 as f32, value.y0 as f32),
+            egui::pos2(value.x1 as f32, value.y1 as f32),
+        );
+    }
+}
+
 #[test]
 fn nearest_scrolled_viewport_uses_visible_boundaries_and_start_port_once() {
     for (move_right, cancel) in [(false, false), (true, false), (true, true)] {
@@ -33,19 +50,7 @@ fn nearest_scrolled_viewport_uses_visible_boundaries_and_start_port_once() {
             let previous = tabs[0].1;
             let scrolled = overflow_frame(&context, &mut root, Vec::new());
             if let Some(update) = scrolled.platform_output.accesskit_update.as_ref() {
-                for (index, rect) in &mut tabs {
-                    let label = format!("Overflow tab number {index}");
-                    if let Some(value) = update.nodes.iter().find_map(|(_, node)| {
-                        (node.label() == Some(label.as_str()))
-                            .then(|| node.bounds())
-                            .flatten()
-                    }) {
-                        *rect = egui::Rect::from_min_max(
-                            egui::pos2(value.x0 as f32, value.y0 as f32),
-                            egui::pos2(value.x1 as f32, value.y1 as f32),
-                        );
-                    }
-                }
+                update_tab_rects(update, &mut tabs);
             }
             if tabs[0].1.min.x < 0.0 && (tabs[0].1.min.x - previous.min.x).abs() < 0.01 {
                 settled = true;

@@ -29,7 +29,7 @@ impl EguiTextCommandSurfaceRoot {
         self.bind_output_accesskit(ui, &mut output);
         let events = self.prepare_frame_events(&mut output, global_events)?;
         let context = events.current_context();
-        let bound_evidence = super::super::accesskit_evidence::bind_frame(
+        let bound_evidence = super::super::accesskit_evidence::BoundAccessKitEvidence::bind_frame(
             output.accesskit_evidence.clone(),
             &self.identity,
             &context,
@@ -61,17 +61,13 @@ impl EguiTextCommandSurfaceRoot {
     }
 
     fn bind_output_accesskit(&mut self, ui: &egui::Ui, output: &mut EguiTextCommandSurfaceOutput) {
-        let accesskit = super::super::accesskit_evidence::finish_frame(ui.ctx());
-        self.global_document_focus = accesskit
-            .entries
-            .iter()
-            .find(|entry| {
-                entry.target_class
-                    == super::super::accesskit_evidence::AccessKitTargetClass::TextInput
-                    && entry.target_identity
-                        == self.surface.text.state().text_area.state_id.as_str()
-            })
-            .map(|entry| entry.response_id);
+        let accesskit =
+            crate::egui::accesskit_frame::AccessKitEvidenceLedger::finish_frame(ui.ctx());
+        self.global_document_focus =
+            crate::egui::accesskit_frame::AccessKitEvidence::document_response(
+                &accesskit.entries,
+                output.text.record.frame.surface_bounds,
+            );
         output.accesskit_evidence = accesskit.entries;
         output.accesskit_text_input_nodes = accesskit.text_input_nodes;
     }

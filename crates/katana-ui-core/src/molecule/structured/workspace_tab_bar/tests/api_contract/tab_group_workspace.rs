@@ -39,14 +39,11 @@ fn typed_options_cover_workspace_tab_and_group_contract() {
 }
 
 #[test]
-fn legacy_workspace_tab_group_payload_deserializes_with_default_parent_group() {
+fn legacy_workspace_tab_group_payload_deserializes_with_default_parent_group()
+-> serde_json::Result<()> {
     let payload = r##"{"id":"docs","label":"Docs","color":"#4a90d9","collapsed":true}"##;
 
-    let result = serde_json::from_str::<WorkspaceTabGroup>(payload);
-    assert!(result.is_ok(), "legacy payload must remain valid");
-    let Ok(group) = result else {
-        return;
-    };
+    let group = serde_json::from_str::<WorkspaceTabGroup>(payload)?;
 
     assert_eq!(
         WorkspaceTabGroup::new("docs", "Docs")
@@ -55,6 +52,7 @@ fn legacy_workspace_tab_group_payload_deserializes_with_default_parent_group() {
         group
     );
     assert_eq!(None, group.parent_group_id);
+    Ok(())
 }
 
 #[test]

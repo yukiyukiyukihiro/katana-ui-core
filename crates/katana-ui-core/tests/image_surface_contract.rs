@@ -33,7 +33,8 @@ fn image_surface_validation_and_display_cover_all_failure_kinds() {
 }
 
 #[test]
-fn image_surface_fit_variants_and_invalid_exact_dimensions_are_typed() {
+fn image_surface_fit_variants_and_invalid_exact_dimensions_are_typed()
+-> Result<(), UiImageSurfaceValidationError> {
     assert_eq!(
         [
             UiImageSurfaceFit::Original,
@@ -49,16 +50,13 @@ fn image_surface_fit_variants_and_invalid_exact_dimensions_are_typed() {
         ]
     );
 
-    let props = UiImageSurfaceProps::new("surface", 1, 1, vec![0; 4]);
-    assert!(props.is_ok(), "valid surface");
-    let Ok(props) = props else {
-        return;
-    };
+    let props = UiImageSurfaceProps::new("surface", 1, 1, vec![0; 4])?;
     let props = props.display_size_exact(f32::NAN, -1.0);
     assert_eq!(0, props.display_width);
     assert_eq!(0, props.display_height);
     assert_eq!(0, props.display_width_milli);
     assert_eq!(0, props.display_height_milli);
+    Ok(())
 }
 
 #[test]

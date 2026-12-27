@@ -1,4 +1,5 @@
 from __future__ import annotations
+from ci.workflow_source import workflow_source
 
 import copy
 import importlib.util
@@ -53,7 +54,7 @@ class RecoveryCandidateTests(unittest.TestCase):
             MODULE.validate_pull_request(pull_request(), "attacker/repository")
 
     def test_recovery_workflow_has_no_inputs_and_separates_tools_from_source(self) -> None:
-        workflow = (REPO / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        workflow = workflow_source((REPO / ".github/workflows/release.yml"))
         self.assertIn("workflow_dispatch:\n", workflow)
         self.assertNotIn("inputs:", workflow)
         self.assertIn("github.ref == 'refs/heads/master'", workflow)
@@ -91,10 +92,10 @@ class RecoveryCandidateTests(unittest.TestCase):
             recovery_publish.index("Publish the fixed source crate"),
             recovery_publish.index("Publish GitHub Release after crates.io succeeds"),
         )
-        self.assertIn('startsWith(github.event.pull_request.head.ref, \'release/v\')', (REPO / ".github/workflows/release.yml").read_text(encoding="utf-8"))
+        self.assertIn('startsWith(github.event.pull_request.head.ref, \'release/v\')', workflow_source((REPO / ".github/workflows/release.yml")))
         self.assertIn(
             "github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/v')",
-            (REPO / ".github/workflows/release-preflight.yml").read_text(encoding="utf-8"),
+            workflow_source((REPO / ".github/workflows/release-preflight.yml")),
         )
 
 

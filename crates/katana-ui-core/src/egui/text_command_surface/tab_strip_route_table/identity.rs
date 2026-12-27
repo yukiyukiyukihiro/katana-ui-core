@@ -19,22 +19,26 @@ pub(super) fn projection_identities(projection: &TabStripProjection) -> BTreeMap
         for item in &projection.root_items {
             match item {
                 TabStripRootItem::Tab(index) => {
-                    if let Some(tab) = projection.tabs.get(*index) {
-                        identities.insert(
-                            format!("root-tab-{tab_occurrence}"),
-                            egui::Id::unique(("tab", &tab.target.payload)),
-                        );
-                    }
+                    let Some(tab) = projection.tabs.get(*index) else {
+                        tab_occurrence += 1;
+                        continue;
+                    };
+                    identities.insert(
+                        format!("root-tab-{tab_occurrence}"),
+                        egui::Id::unique(("tab", &tab.target.payload)),
+                    );
                     tab_occurrence += 1;
                 }
                 TabStripRootItem::Group(index) => {
-                    if let Some(group) = projection.groups.get(*index) {
-                        group_identities(
-                            &mut identities,
-                            group,
-                            format!("root-group-{group_occurrence}"),
-                        );
-                    }
+                    let Some(group) = projection.groups.get(*index) else {
+                        group_occurrence += 1;
+                        continue;
+                    };
+                    group_identities(
+                        &mut identities,
+                        group,
+                        format!("root-group-{group_occurrence}"),
+                    );
                     group_occurrence += 1;
                 }
             }

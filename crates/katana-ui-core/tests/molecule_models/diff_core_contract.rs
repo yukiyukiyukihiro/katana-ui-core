@@ -144,7 +144,8 @@ fn code_diff_inline_ignores_direction_and_scroll_sync_toggles_state()
 }
 
 #[test]
-fn code_diff_split_source_hidden_whitespace_and_extra_added_line_are_built() {
+fn code_diff_split_source_hidden_whitespace_and_extra_added_line_are_built()
+-> Result<(), CodeDiffBuildError> {
     let split = CodeDiffSource::Split {
         before: "old".to_string(),
         after: "new\nextra".to_string(),
@@ -156,11 +157,7 @@ fn code_diff_split_source_hidden_whitespace_and_extra_added_line_are_built() {
     };
     let diff = CodeDiff::new("Diff")
         .whitespace(hidden_whitespace)
-        .source_texts("old value", 1, 1, "new value\nextra", 1, 2);
-    assert!(diff.is_ok(), "valid split source");
-    let Ok(diff) = diff else {
-        return;
-    };
+        .source_texts("old value", 1, 1, "new value\nextra", 1, 2)?;
 
     assert!(
         diff.lines()
@@ -169,6 +166,7 @@ fn code_diff_split_source_hidden_whitespace_and_extra_added_line_are_built() {
     );
     assert!(diff.lines().iter().any(|line| line.text == "new value"));
     assert!(matches!(split, CodeDiffSource::Split { .. }));
+    Ok(())
 }
 
 #[test]

@@ -52,7 +52,6 @@ fn show(
     root: &mut EguiTextCommandSurfaceHostRoot,
     target: Option<NodeId>,
 ) -> View {
-    let mut pixels = String::new();
     let events = target
         .into_iter()
         .map(|target_node| {
@@ -64,6 +63,15 @@ fn show(
             })
         })
         .collect();
+    render(ctx, root, events)
+}
+
+fn render(
+    ctx: &egui::Context,
+    root: &mut EguiTextCommandSurfaceHostRoot,
+    events: Vec<egui::Event>,
+) -> View {
+    let mut pixels = String::new();
     let mut full = ctx.run_ui(
         egui::RawInput {
             events,
@@ -163,34 +171,10 @@ fn removal_matches_a_root_that_never_received_the_deleted_item() {
     assert_eq!(updated.pixels, reference.pixels);
 }
 
+#[path = "viewport.rs"]
+mod viewport;
+
 #[test]
 fn offscreen_groups_and_bulk_rows_do_not_affect_the_visible_frame() {
-    let ctx = egui::Context::default();
-    ctx.enable_accesskit();
-    let render = |last: &str| {
-        let list = diagnostics((0..10).map(|index| {
-            let id = if index == 9 {
-                last.to_owned()
-            } else {
-                index.to_string()
-            };
-            item(&id, &id, 1).quickfix(katana_ui_core::molecule::DiagnosticAction::new(
-                "fix", "Fix",
-            ))
-        }))
-        .option(DiagnosticsListOptions {
-            group_by: DiagnosticsGroupBy::Location,
-            ..Default::default()
-        });
-        let mut root = root(list);
-        let normal = show(&ctx, &mut root, None);
-        normal.node("− 0 (1)");
-        assert!(normal.lookup(&format!("− {last} (1)")).is_empty());
-        show(&ctx, &mut root, Some(normal.node("一括修正のプレビュー")));
-        let preview = show(&ctx, &mut root, None);
-        preview.node("キャンセル");
-        assert_ne!(normal.pixels, preview.pixels);
-        (normal.pixels, preview.pixels)
-    };
-    assert_eq!(render("hidden-a"), render("hidden-b"));
+    viewport::compare_hidden_and_revealed();
 }

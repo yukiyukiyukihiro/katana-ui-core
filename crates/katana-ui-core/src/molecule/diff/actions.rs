@@ -86,8 +86,8 @@ impl CodeDiff {
         let Some(block) = self.expanded_blocks.pop() else {
             return false;
         };
+        /* WHY: 折りたたみ済みの区間が残る場合は上で展開して返るため、ここでは常に最初の1件になる。 */
         self.collapsed_blocks.push(block);
-        self.collapsed_blocks.sort_by_key(|block| block.start_line);
         self.state.item_count = self.lines.len();
         true
     }

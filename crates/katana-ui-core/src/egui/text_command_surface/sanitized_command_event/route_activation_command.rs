@@ -99,12 +99,13 @@ pub(super) fn route_direct(
 ) -> Result<Option<SanitizedCommandActivationTransport>, SanitizedCommandCapabilityRejection> {
     for group in projection.groups().iter().filter(|group| group.visible()) {
         for item in group.items().iter().filter(|item| item.visible()) {
-            if target_id("kuc-command", item) == action_id {
-                if !group.enabled() || !item.enabled() {
-                    return Ok(None);
-                }
-                return activation(item.target(), revision, correlation).map(Some);
+            if target_id("kuc-command", item) != action_id {
+                continue;
             }
+            if !group.enabled() || !item.enabled() {
+                return Ok(None);
+            }
+            return activation(item.target(), revision, correlation).map(Some);
         }
     }
     Err(SanitizedCommandCapabilityRejection::Missing)

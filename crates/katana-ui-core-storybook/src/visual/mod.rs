@@ -1,4 +1,6 @@
 include!("declarations_core_button.rs");
+mod artifact_io;
+mod managed_files;
 include!("declarations_core_canvas.rs");
 include!("declarations_core_command_chrome.rs");
 include!("declarations_core_context.rs");

@@ -14,7 +14,7 @@ impl<'a> CompositionFrame<'a> {
         mut mounts: CompositionMounts<'a>,
     ) -> Result<Self, EguiTextCommandSurfaceError> {
         validate_mounts(surface)?;
-        super::super::super::accesskit_evidence::begin_frame(ui.ctx());
+        crate::egui::accesskit_frame::AccessKitEvidenceLedger::begin_frame(ui.ctx());
         super::super::begin_metrics_frame(adapter, ui.ctx().pixels_per_point())?;
         let layout = adapter.measure_composition(
             ui,
@@ -114,14 +114,11 @@ impl<'a> CompositionFrame<'a> {
     }
 
     pub fn finish(
-        mut self,
+        self,
         ui: &mut egui::Ui,
         text: EguiTextSurfaceOutput,
     ) -> EguiTextCommandSurfaceOutput {
         ui.allocate_rect(self.layout.root, egui::Sense::hover());
-        let accesskit = super::super::super::accesskit_evidence::finish_frame(ui.ctx());
-        self.children.accesskit_evidence = accesskit.entries;
-        self.children.accesskit_text_input_nodes = accesskit.text_input_nodes;
         super::super::helpers::finish_root_output(
             super::super::ui_rect(self.layout.root),
             text,

@@ -10,7 +10,7 @@ use crate::egui::opaque_motion_receipt::MotionFrameSemanticEvidence;
 
 use crate::egui::text_command_surface::STAR_TEXT;
 
-use crate::egui::text_command_surface::accesskit_projection::{
+use crate::egui::accesskit_frame::projection::{
     AccessKitTextInputBounds, AccessKitTextInputNode, AccessKitTextInputRole,
 };
 

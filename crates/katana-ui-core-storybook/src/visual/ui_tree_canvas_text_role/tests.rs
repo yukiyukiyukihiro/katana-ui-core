@@ -187,3 +187,6 @@ fn text_role_node(role: &str) -> UiNode {
         ..UiTextProps::default()
     })
 }
+
+#[path = "tests/role_background.rs"]
+mod role_background;

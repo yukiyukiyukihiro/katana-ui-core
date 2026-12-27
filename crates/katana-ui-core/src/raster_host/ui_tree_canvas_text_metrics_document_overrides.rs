@@ -60,34 +60,44 @@ fn active_document_role_typography(
     if let Some(typography) = active_higher_heading_typography(role, document_typography) {
         return typography;
     }
+    role_typography(role, document_typography).filter(valid_typography)
+}
+
+fn role_typography(
+    role: &str,
+    document_typography: UiTreeDocumentTypography,
+) -> Option<ActiveRoleTypography> {
     if is_heading_1_role(role) {
-        document_typography
+        return document_typography
             .heading_1_baseline()
             .map(ActiveRoleTypography::Baseline)
             .or_else(|| {
                 document_typography
                     .heading_1()
                     .map(ActiveRoleTypography::Legacy)
-            })
-    } else if is_heading_2_role(role) {
-        document_typography
+            });
+    }
+    if is_heading_2_role(role) {
+        return document_typography
             .heading_2_baseline()
             .map(ActiveRoleTypography::Baseline)
             .or_else(|| {
                 document_typography
                     .heading_2()
                     .map(ActiveRoleTypography::Legacy)
-            })
-    } else if is_heading_3_role(role) {
-        document_typography
+            });
+    }
+    if is_heading_3_role(role) {
+        return document_typography
             .heading_3_baseline()
             .map(ActiveRoleTypography::Baseline)
             .or_else(|| {
                 document_typography
                     .heading_3()
                     .map(ActiveRoleTypography::Legacy)
-            })
-    } else if is_document_body_role(role) {
+            });
+    }
+    if is_document_body_role(role) {
         document_typography
             .body_baseline()
             .map(ActiveRoleTypography::Baseline)
@@ -95,10 +105,13 @@ fn active_document_role_typography(
     } else {
         None
     }
-    .filter(|typography| match typography {
+}
+
+fn valid_typography(typography: &ActiveRoleTypography) -> bool {
+    match typography {
         ActiveRoleTypography::Legacy(typography) => typography.is_valid(),
         ActiveRoleTypography::Baseline(typography) => typography.is_valid(),
-    })
+    }
 }
 
 fn active_higher_heading_typography(

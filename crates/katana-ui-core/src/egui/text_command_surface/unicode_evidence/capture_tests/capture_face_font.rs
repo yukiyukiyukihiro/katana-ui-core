@@ -6,8 +6,10 @@ pub(super) fn pinned_system_font_catalog()
     let catalog = PlatformFontCatalog::new(policy.clone());
     let mut candidates = Vec::<PlatformEmojiFontCandidate>::new();
     for candidate in catalog.policy().emoji_candidates.iter() {
-        let Some(bytes) = fs::read(&candidate.source_file_path).ok() else {
-            continue;
+        let bytes = match fs::read(&candidate.source_file_path) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => panic!("font candidate could not be read: {error}"),
         };
         let hash = PlatformFontSha256::digest(&bytes);
         candidates.push(

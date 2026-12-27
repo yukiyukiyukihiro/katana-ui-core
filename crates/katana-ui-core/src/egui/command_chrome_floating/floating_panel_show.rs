@@ -92,12 +92,12 @@ impl EguiCommandChromeAdapter {
         let mut toolbar_ui = panel_ui
             .new_child(egui::UiBuilder::new().max_rect(egui_rect(inset_panel(panel_bounds))));
         self.show_toolbar_unpainted(
-        &mut toolbar_ui,
-        floating.toolbar_model_mut(),
-        raster_style,
-        paint_style,
-        crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::FloatingToolbar,
-    )
+            &mut toolbar_ui,
+            floating.toolbar_model_mut(),
+            raster_style,
+            paint_style,
+            crate::egui::accesskit_frame::AccessKitTargetClass::FloatingToolbar,
+        )
     }
 
     pub(super) fn complete_floating_output(

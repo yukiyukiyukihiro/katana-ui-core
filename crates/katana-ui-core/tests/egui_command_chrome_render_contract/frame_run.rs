@@ -83,17 +83,28 @@ pub(super) fn paint_style() -> CommandChromePaintStyle {
     }
 }
 
+type FrameResult = Option<
+    Result<
+        katana_ui_core::egui::command_chrome::EguiCommandChromeOutput,
+        katana_ui_core::egui::command_chrome::EguiCommandChromeError,
+    >,
+>;
+
+#[track_caller]
+pub(super) fn successful_frame(
+    output: FrameResult,
+) -> katana_ui_core::egui::command_chrome::EguiCommandChromeOutput {
+    output
+        .expect("toolbar frame was not produced")
+        .expect("toolbar rendering failed")
+}
+
 pub(super) fn run_frame(
     context: &egui::Context,
     adapter: &mut EguiCommandChromeAdapter,
     toolbar: &mut CommandChromeToolbar,
     events: Vec<egui::Event>,
-    output: &mut Option<
-        Result<
-            katana_ui_core::egui::command_chrome::EguiCommandChromeOutput,
-            katana_ui_core::egui::command_chrome::EguiCommandChromeError,
-        >,
-    >,
+    output: &mut FrameResult,
 ) -> egui::FullOutput {
     let mut full_output = run_frame_preserving_textures(context, adapter, toolbar, events, output);
     full_output.textures_delta.clear();
@@ -105,12 +116,7 @@ pub(super) fn run_frame_preserving_textures(
     adapter: &mut EguiCommandChromeAdapter,
     toolbar: &mut CommandChromeToolbar,
     events: Vec<egui::Event>,
-    output: &mut Option<
-        Result<
-            katana_ui_core::egui::command_chrome::EguiCommandChromeOutput,
-            katana_ui_core::egui::command_chrome::EguiCommandChromeError,
-        >,
-    >,
+    output: &mut FrameResult,
 ) -> egui::FullOutput {
     context.run_ui(
         egui::RawInput {

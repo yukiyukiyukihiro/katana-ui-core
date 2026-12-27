@@ -48,7 +48,7 @@ impl EguiDiagnosticsListAdapter {
             label,
             egui::accesskit::Role::Button,
             DiagnosticsTargetIdentity::disclosure(item.id.as_str()),
-            crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::DiagnosticsItem,
+            crate::egui::accesskit_frame::AccessKitTargetClass::DiagnosticsItem,
         );
         let clicked = DiagnosticsAccessibility::pointer_click_requested(ui, &response)
             || DiagnosticsAccessibility::accesskit_click_requested(ui, &response);
@@ -99,7 +99,7 @@ impl EguiDiagnosticsListAdapter {
             &quickfix.label,
             egui::accesskit::Role::Button,
             DiagnosticsTargetIdentity::fix(item.id.as_str()),
-            crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::DiagnosticsFix,
+            crate::egui::accesskit_frame::AccessKitTargetClass::DiagnosticsFix,
         );
         let keyboard_activation = (ui.is_enabled() && response.enabled() && response.has_focus())
             .then(|| {

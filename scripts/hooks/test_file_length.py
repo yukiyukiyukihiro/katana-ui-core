@@ -33,11 +33,14 @@ class FileLengthTest(unittest.TestCase):
                 result = check(option)
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn("legacy.rs: 201 lines", result.stderr)
-            paths = ["Justfile", "just/development.just", "tests/new file.rs", "scripts/x.py", "src/part.inc", "test.sh",
+            paths = ["Justfile", "just/development.just", "tests/new file.rs", "crates/tests/check.rs",
+                     "crates/katana-ui-core/tests/contract.rs", "scripts/x.py", "src/part.inc", "test.sh",
+                     ".github/workflows/build.yml", ".github/workflows/publish.yaml",
+                     ".github/actions/verify/action.yaml", ".github/actions/build/action.yml",
                      ".githooks/pre-commit", "scripts/openspec", "scripts/coverage/Dockerfile"]
             for name in paths:
                 path = root / name
-                path.parent.mkdir(exist_ok=True)
+                path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(b"x\r\n" * 200)
             git("add", ".")
             self.assertEqual(check("--staged").returncode, 0)

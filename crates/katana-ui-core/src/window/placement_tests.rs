@@ -17,7 +17,8 @@ const EXPECTED_MODAL_X: f32 = 320.0;
 const EXPECTED_MODAL_Y: f32 = 300.0;
 
 #[test]
-fn modal_same_display_plan_is_frontmost_and_inside_display() {
+fn modal_same_display_plan_is_frontmost_and_inside_display() -> Result<(), ModalWindowPlacementError>
+{
     let placement = ModalWindowPlacement::same_display(
         WindowId::new("parent"),
         WindowId::new("modal"),
@@ -29,11 +30,7 @@ fn modal_same_display_plan_is_frontmost_and_inside_display() {
         main_display(),
     );
 
-    let resolved = placement.resolve();
-    assert!(resolved.is_ok());
-    let Ok(plan) = resolved else {
-        return;
-    };
+    let plan = placement.resolve()?;
 
     assert!(plan.same_display);
     assert!(plan.frontmost);
@@ -41,6 +38,7 @@ fn modal_same_display_plan_is_frontmost_and_inside_display() {
         WindowPoint::new(EXPECTED_MODAL_X, EXPECTED_MODAL_Y),
         plan.position
     );
+    Ok(())
 }
 
 #[test]

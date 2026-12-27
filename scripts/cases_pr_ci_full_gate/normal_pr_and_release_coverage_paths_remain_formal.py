@@ -38,11 +38,14 @@ class NormalPrAndReleaseCoveragePathsRemainFormalMethods:
         self.assertIn("kuc-release-check-noncoverage-evidence-attempt-${{ github.run_attempt }}", preflight)
         self.assertIn("kuc-release-gate-state-attempt-${{ github.run_attempt }}", preflight)
         final_steps = aggregate.split("      - name: Checkout source for final evidence merge", 1)[1]
-        for marker in (
-            "needs.full-preflight.result == 'success'",
-            "needs.strict-coverage.result == 'success'",
-        ):
-            self.assertGreaterEqual(final_steps.count(marker), 6)
+        admission = ("if: success() && needs.full-preflight.result == 'success' && "
+                     "needs.strict-coverage.result == 'success' && startsWith(github.head_ref, 'release/v')")
+        checkout, merge = final_steps.split("      - uses: ./.github/actions/evidence-merge\n")
+        self.assertIn(admission, checkout)
+        self.assertTrue(merge.strip().startswith(admission))
+        self.assertIn("VERSION: ${{ needs.full-preflight.outputs.version }}", merge)
+        self.assertIn("NONCOVERAGE_RESULT: ${{ needs.full-preflight.result }}", merge)
+        self.assertIn("COVERAGE_RESULT: ${{ needs.strict-coverage.result }}", merge)
         self.assertIn("Install Rust for final evidence merge", final_steps)
         self.assertIn("Install just for final evidence merge", final_steps)
         self.assertLess(final_steps.index("Merge source-bound release evidence"), final_steps.index("Record final release gate result"))

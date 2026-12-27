@@ -12,6 +12,7 @@ const DEFAULT_SCROLL_Y: usize = 0;
 const INTERACTIVE_PRESET_INDEX: usize = 1;
 const EDGE_PRESET_INDEX: usize = 2;
 const THEME_PRESET_INDEX: usize = 3;
+const DECIMAL_RADIX: u32 = 10;
 
 pub(crate) struct SnapshotCommand;
 
@@ -143,8 +144,12 @@ fn snapshot_numeric_preset_index(value: &str) -> Option<usize> {
     value
         .strip_prefix("preset-")
         .unwrap_or(value)
-        .parse::<usize>()
-        .ok()
+        .chars()
+        .try_fold(0_usize, |total, character| {
+            total
+                .checked_mul(DECIMAL_RADIX as usize)?
+                .checked_add(character.to_digit(DECIMAL_RADIX)? as usize)
+        })
 }
 
 fn snapshot_clicked(value: &str) -> bool {
@@ -152,7 +157,14 @@ fn snapshot_clicked(value: &str) -> bool {
 }
 
 fn snapshot_scroll_y(value: &str) -> usize {
-    value.parse::<usize>().ok().unwrap_or(DEFAULT_SCROLL_Y)
+    value
+        .chars()
+        .try_fold(0_usize, |total, character| {
+            total
+                .checked_mul(DECIMAL_RADIX as usize)?
+                .checked_add(character.to_digit(DECIMAL_RADIX)? as usize)
+        })
+        .unwrap_or(DEFAULT_SCROLL_Y)
 }
 
 fn snapshot_scrollbar_visible(value: &str) -> bool {

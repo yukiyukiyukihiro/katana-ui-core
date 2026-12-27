@@ -111,7 +111,7 @@ pub(in super::super) fn show_controls(
             Err(error) => failure = Some(error),
         }
     }
-    failure.map_or_else(|| Ok((frames, events, paint_sources)), Err)
+    failure.map_or(Ok((frames, events, paint_sources)), Err)
 }
 
 pub(super) fn allocate_control(

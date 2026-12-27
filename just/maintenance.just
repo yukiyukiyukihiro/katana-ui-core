@@ -1,9 +1,27 @@
 # 同じ静的検査を重ねず、一つの依存グラフで局所証跡を生成する。
-local-verification-pipeline: egui-adapter-contract native-ime-contract kuc-guardrails overlay-lifecycle-lint menu-button-contract
+local-verification-pipeline: _verified-guardrails egui-adapter-contract native-ime-contract overlay-lifecycle-lint menu-button-contract
+
+# 有効期限と環境も照合する。長いビルドより先に直前の署名コミットを確認する。
+_verified-guardrails:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Git 本体と同じコマンド探索順序で照合し、再実行時にも同じ環境を使う。
+    git_exec="$(git --exec-path)"
+    if [[ "${PATH%%:*}" != "$git_exec" ]]; then export PATH="$git_exec:$PATH"; fi
+    if python3 scripts/hooks/full_guard_receipt.py --repo "{{REPO_ROOT}}" verify --commit HEAD; then
+      echo "Reused full pre-commit guard for the same tree and environment"
+    else
+      unset KUC_GUARDRAILS_SCOPE
+      just kuc-guardrails
+    fi
 
 # 実終了結果から証跡を作り、sourceに結び付けて保存する。
 release-local-verification:
-    {{PROXY}}python3 scripts/release/verification_state.py produce
+    {{PROXY}}python3 scripts/release/local_candidate.py
+
+# 新規候補で全量検査も行い、同じ署名対象に macOS の検査結果を含める。
+release-verified-check:
+    {{PROXY}}python3 scripts/release/local_candidate.py --release {{quote(VERSION)}}
 
 # workflowだけの変更は同等証跡と設定検査を再確認する。
 release-refresh-verification:

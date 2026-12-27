@@ -1,8 +1,8 @@
 use super::{
-    AccessKitTargetClass, DialogPainter, DialogText, Digest, EguiTextSurfaceDrawLayer,
-    HORIZONTAL_PADDING, PlatformTextRasterRequest, Sha256, TextCommandSurfaceStyle,
-    TextSurfacePaintOperation, TextSurfacePaintOperationKind, TextSurfacePaintTexture,
-    VERTICAL_PADDING, publish_labeled_button_accesskit, rect, styled_spans, texture_tiles,
+    AccessKitEvidenceLedger, AccessKitTargetClass, DialogPainter, DialogText, Digest,
+    EguiTextSurfaceDrawLayer, HORIZONTAL_PADDING, PlatformTextRasterRequest, Sha256,
+    TextCommandSurfaceStyle, TextSurfacePaintOperation, TextSurfacePaintOperationKind,
+    TextSurfacePaintTexture, VERTICAL_PADDING, rect, styled_spans, texture_tiles,
 };
 
 impl DialogPainter {
@@ -94,7 +94,7 @@ impl DialogPainter {
         bounds: egui::Rect,
     ) {
         if interactive {
-            publish_labeled_button_accesskit(
+            AccessKitEvidenceLedger::publish_labeled_button_accesskit(
                 ui,
                 response.id,
                 text,

@@ -18,13 +18,20 @@ pub(crate) struct OrderedKeyboardRouting<'a> {
     pub(crate) refresh: &'a mut dyn FnMut(&TextSurface) -> Option<TextSurfaceLayout>,
 }
 
+impl OrderedKeyboardRouting<'_> {
+    fn after(&mut self, surface: &TextSurface, produced: &[TextSurfaceEvent]) {
+        if let Some(handler) = self.handler.as_deref_mut() {
+            handler.after(surface, produced);
+        }
+    }
+}
+
 pub(super) fn apply_keyboard(
     ui: &egui::Ui,
     surface: &mut TextSurface,
     layout: &TextSurfaceLayout,
     input_policy: &EguiTextSurfaceInputPolicy,
-    mut ordered: Option<&mut dyn OrderedKeyboardInput>,
-    refresh: &mut dyn FnMut(&TextSurface) -> Option<TextSurfaceLayout>,
+    mut routing: OrderedKeyboardRouting<'_>,
     mut events: Vec<TextSurfaceEvent>,
 ) -> Vec<TextSurfaceEvent> {
     let mut segment_start = 0;
@@ -36,10 +43,12 @@ pub(super) fn apply_keyboard(
         .enumerate()
     {
         let event = normalize_event(event);
-        let before_value = ordered
+        let before_value = routing
+            .handler
             .as_ref()
             .map(|_| surface.state().text_area.value.clone());
-        if ordered
+        if routing
+            .handler
             .as_deref_mut()
             .is_some_and(|handler| handler.before(surface, &event, index, &events[segment_start..]))
         {
@@ -47,13 +56,11 @@ pub(super) fn apply_keyboard(
             segment_start = events.len();
         } else if !input_policy.suppresses_event(&event) {
             let produced = input_event(surface, current_layout.as_ref().unwrap_or(layout), event);
-            if let Some(handler) = ordered.as_deref_mut() {
-                handler.after(surface, &produced);
-            }
+            routing.after(surface, &produced);
             events.extend(produced);
         }
         if before_value.is_some_and(|value| value != surface.state().text_area.value) {
-            current_layout = refresh(surface);
+            current_layout = (routing.refresh)(surface);
         }
     }
     if !consumed.is_empty() {

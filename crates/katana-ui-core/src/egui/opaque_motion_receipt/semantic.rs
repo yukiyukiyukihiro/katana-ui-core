@@ -1,4 +1,4 @@
-use crate::egui::text_command_surface::accesskit_projection::AccessKitTextInputNode;
+use crate::egui::accesskit_frame::projection::AccessKitTextInputNode;
 use crate::egui::text_command_surface::{
     CONTROL_STAR_TEXT, EguiTextCommandSurfaceHostRootFrame, IME_PREEDIT_TEXT, STAR_TEXT,
 };

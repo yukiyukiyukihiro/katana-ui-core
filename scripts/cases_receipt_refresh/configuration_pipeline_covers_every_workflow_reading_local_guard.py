@@ -11,6 +11,9 @@ class ConfigurationPipelineCoversEveryWorkflowReadingLocalGuardMethods:
     def test_configuration_pipeline_covers_every_workflow_reading_local_guard(self):
         commands = {arguments for _, arguments in state.CONFIGURATION_PIPELINE}
         self.assertTrue({
+            ("scripts/hooks/test_file_length.py",),
+            ("scripts/hooks/file_length.py", "--head"),
+            ("scripts/test_workflow_actions.py",),
             ("scripts/test_kuc_guardrails.py",),
             ("scripts/test_coverage_ci_storage.py",),
             ("scripts/test_ci_verification_state.py",),

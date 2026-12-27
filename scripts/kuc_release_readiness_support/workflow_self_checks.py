@@ -27,6 +27,11 @@ def workflow_self_checks():
         consumer_root = Path(tmp)
         write_consumer_app_self_test_files(consumer_root, include_member=True)
         consumer_good_failed = bool(consumer_app_failures(consumer_root))
+        src = consumer_root / "examples/kuc-consumer-app/src"
+        (src / "fixtures.rs").write_text("", encoding="utf-8")
+        (src / "unused.rs").write_text("Toolbar::new", encoding="utf-8")
+        if not any("Toolbar::new" in line for line in consumer_app_failures(consumer_root)):
+            raise AssertionError("未接続のソースが利用側の契約を満たしています")
     with tempfile.TemporaryDirectory() as tmp:
         consumer_root = Path(tmp)
         write_consumer_app_self_test_files(consumer_root, include_member=False)
@@ -82,6 +87,13 @@ def workflow_self_checks():
         test_root = Path(tmp)
         write_justfile_test_scope_self_test_file(test_root, use_scoped_packages=True)
         justfile_test_good_failed = bool(justfile_test_scope_failures(test_root))
+        gate = test_root / "scripts/run-strict-coverage.sh"
+        original = gate.read_text()
+        for invalid in ("||", ";"):
+            gate.write_text(original.replace('"${coverage_lcov_path}" &&', '"${coverage_lcov_path}" ' + invalid))
+            failures = justfile_test_scope_failures(test_root)
+            if not any("finalized in fail-closed order" in failure for failure in failures):
+                raise AssertionError("both coverage checks must pass before saving a success")
     with tempfile.TemporaryDirectory() as tmp:
         test_root = Path(tmp)
         write_justfile_test_scope_self_test_file(test_root, use_scoped_packages=False)

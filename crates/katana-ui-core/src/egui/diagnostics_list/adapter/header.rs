@@ -64,7 +64,7 @@ impl EguiDiagnosticsListAdapter {
                 &label,
                 egui::accesskit::Role::CheckBox,
                 DiagnosticsTargetIdentity::severity_filter(severity),
-                crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::DiagnosticsSeverityFilter,
+                crate::egui::accesskit_frame::AccessKitTargetClass::DiagnosticsSeverityFilter,
             );
             if DiagnosticsAccessibility::pointer_click_requested(ui, &response)
                 || DiagnosticsAccessibility::accesskit_click_requested(ui, &response)

@@ -41,13 +41,7 @@ fn actual_egui_toolbar_emits_an_immutable_plan_from_its_final_rasters_and_bounds
     let mut first = None;
     let mut first_full_output =
         run_frame_preserving_textures(&context, &mut adapter, &mut toolbar, Vec::new(), &mut first);
-    let Some(first) = first else {
-        panic!("the actual egui toolbar did not produce an output");
-    };
-    assert!(first.is_ok());
-    let Ok(first) = first else {
-        return;
-    };
+    let first = successful_frame(first);
     assert_eq!(first.record, first.artifact.record);
     assert_eq!(
         first.record.bounds,
@@ -96,13 +90,7 @@ fn actual_egui_toolbar_emits_an_immutable_plan_from_its_final_rasters_and_bounds
         Vec::new(),
         &mut second,
     );
-    let Some(second) = second else {
-        panic!("the second actual egui toolbar frame did not produce an output");
-    };
-    assert!(second.is_ok());
-    let Ok(second) = second else {
-        return;
-    };
+    let second = successful_frame(second);
     assert_eq!(first.record, second.record);
     assert_eq!(
         first.artifact.frame_record_hash,
@@ -117,7 +105,7 @@ fn actual_egui_toolbar_emits_an_immutable_plan_from_its_final_rasters_and_bounds
 
 #[path = "egui_command_chrome_render_contract/frame_run.rs"]
 mod frame_run;
-use frame_run::{run_frame, run_frame_preserving_textures};
+use frame_run::{run_frame, run_frame_preserving_textures, successful_frame};
 
 #[path = "egui_command_chrome_render_contract/actual_egui_toolbar_uses.rs"]
 mod actual_egui_toolbar_uses;

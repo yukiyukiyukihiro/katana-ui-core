@@ -83,6 +83,11 @@ AUTOMATION_FILES = frozenset(SCOPED_TESTS_BY_SOURCE)
 DOCUMENTATION_ROOT_FILES = frozenset({"README.md", "README.ja.md", "CONTRIBUTING.md", "CONTRIBUTING.ja.md", "AGENTS.md"})
 DOCUMENTATION_PROSE_FILES = frozenset({
     "docs/guide.md", "docs/directory-structure.md", "docs/selection-dialogs.md",
+    "docs/architecture/ui-separation/README.md",
+    "docs/architecture/ui-separation/contracts.md",
+    "docs/architecture/ui-separation/rebuild.md",
+    "docs/architecture/ui-separation/verification.md",
+    "docs/architecture/ui-separation/quality.md",
     "docs/ui-selection-snapshots.md", "docs/context-menu-enabled-resolver.md",
     "docs/live-unicode-observation.md", "docs/tab-strip-host-proposals.md",
     "docs/tab-strip-and-query-policies.md", "openspec/changes/README.md", "openspec/specs/README.md",

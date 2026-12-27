@@ -1,5 +1,7 @@
+mod compiled;
+use compiled::{Compiled, acquire};
+
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 
 use super::constants::{DEFAULT_ENCODER, DEFAULT_MUXER, STAGE_DIMENSIONS_PREFIX};
 use crate::egui::system::ProcessService;
@@ -43,20 +45,22 @@ impl Default for FakeFfmpegSpec {
     }
 }
 
-pub(super) fn install(root: &Path, spec: &FakeFfmpegSpec) -> PathBuf {
+pub(super) fn install(root: &Path, spec: &FakeFfmpegSpec) -> Compiled {
     std::fs::create_dir_all(root).expect("fake ffmpeg root should create");
+    let shared = acquire();
+    let compiled = shared.path();
     let path = root.join(format!("ffmpeg{}", std::env::consts::EXE_SUFFIX));
     /* WHY: Linux の書き込み競合と macOS の実行中ファイルの共有を避ける。 */
     if path.exists() {
         std::fs::remove_file(&path).expect("old fake ffmpeg link should be removed");
     }
     #[cfg(target_os = "linux")]
-    std::fs::hard_link(compiled_fixture(), &path).expect("fake ffmpeg executable should link");
+    std::fs::hard_link(compiled, &path).expect("fake ffmpeg executable should link");
     #[cfg(not(target_os = "linux"))]
-    std::fs::copy(compiled_fixture(), &path).expect("fake ffmpeg executable should copy");
+    std::fs::copy(compiled, &path).expect("fake ffmpeg executable should copy");
     std::fs::write(path.with_extension("fixture"), encode_spec(spec))
         .expect("fake ffmpeg fixture should write");
-    path
+    shared.installed(path)
 }
 
 fn encode_spec(spec: &FakeFfmpegSpec) -> String {
@@ -86,33 +90,26 @@ fn encode_spec(spec: &FakeFfmpegSpec) -> String {
     .collect()
 }
 
-fn compiled_fixture() -> &'static PathBuf {
-    static FIXTURE: OnceLock<PathBuf> = OnceLock::new();
-    FIXTURE.get_or_init(|| {
-        let root =
-            std::env::temp_dir().join(format!("kuc-native-fake-ffmpeg-{}", std::process::id()));
-        std::fs::create_dir_all(&root).expect("native fixture root should create");
-        let source = root.join("main.rs");
-        let executable = root.join(format!("fixture{}", std::env::consts::EXE_SUFFIX));
-        std::fs::write(&source, FIXTURE_SOURCE).expect("native fixture source should write");
-        let mut command = ProcessService::create_command(
-            std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into()),
-        );
-        let output = command
-            .args(["--edition=2024", "-O"])
-            .arg(&source)
-            .arg("-o")
-            .arg(&executable)
-            .output()
-            .expect("native fixture should compile");
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(
-            output.status.success(),
-            "native fixture compilation failed: {}",
-            stderr
-        );
-        executable
-    })
+fn compile_fixture(root: &Path) -> PathBuf {
+    let source = root.join("fake_ffmpeg_main.rs");
+    let executable = root.join(format!("fixture{}", std::env::consts::EXE_SUFFIX));
+    std::fs::write(&source, FIXTURE_SOURCE).expect("native fixture source should write");
+    let mut command =
+        ProcessService::create_command(std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into()));
+    let output = command
+        .args(["--edition=2024", "-O"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&executable)
+        .output()
+        .expect("native fixture should compile");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success(),
+        "native fixture compilation failed: {}",
+        stderr
+    );
+    executable
 }
 
 const FIXTURE_SOURCE: &str = r#"

@@ -1,6 +1,7 @@
 from __future__ import annotations
 import json
 import os
+import shutil
 import stat
 import subprocess
 import tempfile
@@ -45,6 +46,31 @@ class SetUpMethods:
         tree = self.stage()
         MODULE.capture(self.repo, tree, self.receipt, now=100, environment=self.environment)
         return self.commit("candidate")
+
+    def test_release_guard_matches_git_path_and_rechecks_other_environment_changes(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        source = (root / "just/maintenance.just").read_text(encoding="utf-8")
+        recipe = source.split("_verified-guardrails:", 1)[1].split("\n\n", 1)[0]
+        self.write("Justfile", "REPO_ROOT := justfile_directory()\n_verified-guardrails:" + recipe
+                   + "\n\nkuc-guardrails:\n    @echo FULL\n")
+        self.write(".gitignore", "__pycache__/\n")
+        for script in (root / "scripts/hooks").glob("full_guard_receipt*.py"):
+            dest = self.repo / "scripts/hooks" / script.name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(script, dest)
+        subprocess.run(("git", "add", "Justfile", ".gitignore", "scripts/hooks"), cwd=self.repo, check=True)
+        tree = self.stage()
+        git_exec = MODULE.command_output(self.repo, "git", "--exec-path")
+        path = os.environ["PATH"].removeprefix(git_exec + os.pathsep)
+        with patch.dict(os.environ, PATH=git_exec + os.pathsep + path, CARGO_BUILD_JOBS="2"):
+            MODULE.capture(self.repo, tree)
+        self.commit("candidate")
+        for jobs, expected in (("2", "Reused full"), ("1", "FULL")):
+            output = subprocess.check_output(
+                ("just", "_verified-guardrails"), cwd=self.repo, text=True,
+                env={**os.environ, "PATH": path, "CARGO_BUILD_JOBS": jobs},
+            )
+            self.assertIn(expected, output)
 
     def test_captures_an_atomic_full_guard_receipt_for_the_staged_tree(self) -> None:
         head = self.capture_and_commit()

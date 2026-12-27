@@ -116,6 +116,24 @@ class ReadmeOnlyNormalBranchUsesActualDocumentationHooksMethods:
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(marker.read_text(encoding="utf-8"), "full:kuc-guardrails\n")
 
+    def test_pre_commit_accepts_migrated_canonical_origin_and_rejects_same_name_fork(self) -> None:
+        cases = (
+            ("https://github.com/yukiyukiyukihiro/katana-ui-core.git", "automation"),
+            ("https://github.com/yukiyukiyukihiro/katana-ui-core", "automation"),
+            ("https://github.com/example/katana-ui-core.git", "full"),
+        )
+        for origin, expected in cases:
+            with self.subTest(origin=origin), tempfile.TemporaryDirectory() as tmp:
+                repo = Path(tmp) / "repo"
+                repo.mkdir()
+                env, marker, _ = prepare_scoped_hook_repo(repo, "release/ci-hook-scope", origin)
+                path = repo / "scripts/release/validation_scope.py"
+                write_text(path, path.read_text(encoding="utf-8") + "\n# migrated origin\n")
+                git("add", "scripts/release/validation_scope.py", cwd=repo)
+                result = run([str(repo / ".githooks" / "pre-commit")], cwd=repo, env=env)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(marker.read_text(encoding="utf-8"), f"{expected}:kuc-guardrails\n")
+
     def test_pre_push_scopes_canonical_release_recovery_range(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "repo"

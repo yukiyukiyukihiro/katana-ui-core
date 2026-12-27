@@ -1,4 +1,5 @@
 use super::{Canvas, CanvasBlitRequest, HashMap, PhysicalCanvasBlitRequest};
+mod scaled_rows;
 
 impl Canvas {
     pub fn blit_canvas(&mut self, source: &Canvas, request: CanvasBlitRequest) {
@@ -36,30 +37,17 @@ impl Canvas {
         let source_crop_logical_y = source_logical_y as usize;
         let source_crop_top = source.to_physical_y(source_crop_logical_y);
         for logical_y in 0..request.height {
-            let source_y = request.source_y.saturating_add(
-                source
-                    .to_physical_y(source_crop_logical_y.saturating_add(logical_y))
-                    .saturating_sub(source_crop_top),
+            let source_y = scaled_source_y(
+                source,
+                request,
+                source_crop_logical_y,
+                source_crop_top,
+                logical_y,
             );
             if source_y >= source.height() {
                 break;
             }
-            let dest_top = self.to_physical_y(request.dest_y.saturating_add(logical_y));
-            let dest_bottom = self.to_physical_y(request.dest_y.saturating_add(logical_y + 1));
-            for logical_x in 0..request.width {
-                let source_x = source.to_physical_x(logical_x);
-                if source_x >= source.width() {
-                    break;
-                }
-                let color = source.pixels()[source_y * source.width() + source_x];
-                let dest_left = self.to_physical_x(request.dest_x.saturating_add(logical_x));
-                let dest_right = self.to_physical_x(request.dest_x.saturating_add(logical_x + 1));
-                for dest_y in dest_top..dest_bottom {
-                    for dest_x in dest_left..dest_right {
-                        self.set_physical(dest_x, dest_y, color);
-                    }
-                }
-            }
+            self.blit_scaled_canvas_row(source, request, logical_y, source_y);
         }
         self.blit_scaled_canvas_text_runs(source, request, source_logical_y);
     }
@@ -159,4 +147,18 @@ impl Canvas {
             );
         }
     }
+}
+
+fn scaled_source_y(
+    source: &Canvas,
+    request: CanvasBlitRequest,
+    source_crop_logical_y: usize,
+    source_crop_top: usize,
+    logical_y: usize,
+) -> usize {
+    request.source_y.saturating_add(
+        source
+            .to_physical_y(source_crop_logical_y.saturating_add(logical_y))
+            .saturating_sub(source_crop_top),
+    )
 }

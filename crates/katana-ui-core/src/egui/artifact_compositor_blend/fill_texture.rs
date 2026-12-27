@@ -37,28 +37,32 @@ pub(in super::super) fn rounded_fill(
     let radius = radius.min(bounds.width / 2).min(bounds.height / 2) as i32;
     for y in target.y..bottom {
         for x in target.x..right {
-            let dx = (x - bounds.x).min(bounds.x + bounds.width as i32 - 1 - x);
-            let dy = (y - bounds.y).min(bounds.y + bounds.height as i32 - 1 - y);
-            let in_corner = dx < radius && dy < radius;
-            if in_corner {
-                let cx = if x < bounds.x + radius {
-                    bounds.x + radius
-                } else {
-                    bounds.x + bounds.width as i32 - radius - 1
-                };
-                let cy = if y < bounds.y + radius {
-                    bounds.y + radius
-                } else {
-                    bounds.y + bounds.height as i32 - radius - 1
-                };
-                if (x - cx).pow(2) + (y - cy).pow(2) > radius.pow(2) {
-                    continue;
-                }
+            if outside_rounded_corner(bounds, x, y, radius) {
+                continue;
             }
             source_over(pixels, canvas, x, y, color)?;
         }
     }
     Ok(())
+}
+
+fn outside_rounded_corner(bounds: UiRect, x: i32, y: i32, radius: i32) -> bool {
+    let dx = (x - bounds.x).min(bounds.x + bounds.width as i32 - 1 - x);
+    let dy = (y - bounds.y).min(bounds.y + bounds.height as i32 - 1 - y);
+    if dx >= radius || dy >= radius {
+        return false;
+    }
+    let cx = if x < bounds.x + radius {
+        bounds.x + radius
+    } else {
+        bounds.x + bounds.width as i32 - radius - 1
+    };
+    let cy = if y < bounds.y + radius {
+        bounds.y + radius
+    } else {
+        bounds.y + bounds.height as i32 - radius - 1
+    };
+    (x - cx).pow(2) + (y - cy).pow(2) > radius.pow(2)
 }
 
 pub(in super::super) fn texture<T: TextureRef>(

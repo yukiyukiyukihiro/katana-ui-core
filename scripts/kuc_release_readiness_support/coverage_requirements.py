@@ -1,5 +1,10 @@
 from .missing_tokens import path_label
 
+STRICT_COVERAGE_CONDITION = (
+    'if python3 scripts/assert-strict-coverage-lcov.py "${coverage_lcov_path}" &&\n'
+    '   python3 scripts/diagnostics_coverage/check.py "${coverage_lcov_path}"; then'
+)
+
 
 def check_coverage_requirements(root, coverage_script, coverage_source, failures):
     coverage_required = (
@@ -93,7 +98,7 @@ def check_coverage_requirements(root, coverage_script, coverage_source, failures
         "--validate-profile",
         "--lcov",
         '--output-path "${coverage_lcov_path}"',
-        'if python3 scripts/assert-strict-coverage-lcov.py "${coverage_lcov_path}"; then',
+        STRICT_COVERAGE_CONDITION,
         "--ignore-filename-regex '(^|/)(tests/|[^/]+_tests/|tests\\.rs$|[^/]+_tests\\.rs$)'",
         "container coverage requires a validated runtime image identity",
         "native coverage does not accept KUC_COVERAGE_IMAGE_ID",

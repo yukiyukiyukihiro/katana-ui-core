@@ -1,7 +1,7 @@
 //! Physical input and AccessKit publication for diagnostics controls.
 
 use super::paint::DiagnosticsPaint;
-use crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass;
+use crate::egui::accesskit_frame::AccessKitTargetClass;
 
 pub(crate) struct DiagnosticsAccessibility;
 
@@ -102,7 +102,7 @@ impl DiagnosticsAccessibility {
                 node.set_disabled();
             }
         });
-        crate::egui::text_command_surface::accesskit_evidence::record_custom(
+        crate::egui::accesskit_frame::AccessKitEvidenceLedger::record_custom(
             ui.ctx(),
             id,
             DiagnosticsPaint::ui_rect(rect),

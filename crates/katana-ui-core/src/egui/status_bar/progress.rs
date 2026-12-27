@@ -160,12 +160,10 @@ fn progress_texture(
             } else {
                 (radius - RING_STROKE_WIDTH_PX..=radius).contains(&distance)
             };
-            let color = if in_shape && angle <= progress_angle {
-                foreground_rgba
-            } else if in_shape {
-                background_rgba
-            } else {
-                [0, 0, 0, 0]
+            let color = match (in_shape, angle <= progress_angle) {
+                (true, true) => foreground_rgba,
+                (true, false) => background_rgba,
+                (false, _) => [0, 0, 0, 0],
             };
             rgba_pixels.extend(color);
         }

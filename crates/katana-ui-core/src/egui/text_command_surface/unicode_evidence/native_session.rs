@@ -5,7 +5,7 @@ use crate::egui::text_command_surface::{EguiTextCommandSurface, EguiTextCommandS
 use crate::native_ime_evidence::{
     NativeFrameObservations, NativeObservationHashes, RgbaCropObservation,
 };
-use crate::text_raster::{PlatformFontSha256, PlatformTextRasterResources};
+use crate::text_raster::PlatformTextRasterResources;
 use crate::text_surface::{
     TextSurfaceEvent, TextSurfaceFocusRequest, TextSurfaceFocusRequestToken,
     TextSurfacePresentation,
@@ -41,20 +41,14 @@ impl KucNativeUnicodeEvidenceSession {
     pub fn new(
         mut options: KucUnicodeColorGlyphEvidenceOptions,
     ) -> Result<Self, KucUnicodeColorGlyphEvidenceError> {
-        let (path, hash) = options
-            .config
-            .emoji_candidates
-            .iter()
-            .find_map(|path| {
-                std::fs::read(path)
-                    .ok()
-                    .map(|bytes| (path.clone(), PlatformFontSha256::digest(&bytes)))
-            })
-            .ok_or_else(|| {
-                KucUnicodeColorGlyphEvidenceError::RootTrace(
-                    "native producer requires a readable emoji font".into(),
-                )
-            })?;
+        let (path, hash) =
+            super::font_source::FontSource::replacement(&options.config.emoji_candidates, &[])
+                .map_err(root_trace)?
+                .ok_or_else(|| {
+                    KucUnicodeColorGlyphEvidenceError::RootTrace(
+                        "native producer requires a readable emoji font".into(),
+                    )
+                })?;
         options.config.emoji_candidates = vec![path];
         options.config.emoji_candidate_sha256 = vec![hash];
         let mut evidence_surface = surface::evidence_surface();

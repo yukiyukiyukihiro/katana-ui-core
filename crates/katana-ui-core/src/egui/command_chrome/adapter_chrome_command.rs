@@ -115,7 +115,7 @@ impl EguiCommandChromeAdapter {
             toolbar,
             raster_style,
             paint_style,
-            crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::Toolbar,
+            crate::egui::accesskit_frame::AccessKitTargetClass::Toolbar,
         )?;
         paint_command_chrome(ui, &mut self.textures, &output.artifact.paint_plan);
         Ok(output)

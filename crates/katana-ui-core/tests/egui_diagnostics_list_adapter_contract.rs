@@ -130,3 +130,6 @@ mod disclosure_supports_pointer_keyboard;
 
 #[path = "egui_diagnostics_list_adapter_contract/retained_viewport_scrolls_many.rs"]
 mod retained_viewport_scrolls_many;
+
+#[path = "egui_diagnostics_list_adapter_contract/geometry.rs"]
+mod geometry;

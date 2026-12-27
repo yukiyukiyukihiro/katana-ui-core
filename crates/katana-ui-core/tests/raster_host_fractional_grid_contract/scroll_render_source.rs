@@ -1,5 +1,28 @@
 use super::*;
 
+fn assert_border_rows(
+    style: UiGridBorderLineStyle,
+    rows: &[usize],
+    pitch: usize,
+    scale: f32,
+    offset: f32,
+) {
+    match style {
+        UiGridBorderLineStyle::Thick => {
+            assert_eq!(rows.len(), 3 * pitch, "scale={scale} offset={offset}");
+            assert!(rows.windows(2).all(|pair| pair[1] == pair[0] + 1));
+        }
+        _ => {
+            assert_eq!(rows.len(), 2 * pitch, "scale={scale} offset={offset}");
+            assert_eq!(
+                rows[pitch - 1] + pitch + 1,
+                rows[pitch],
+                "rows={rows:?} scale={scale} offset={offset}"
+            );
+        }
+    }
+}
+
 #[test]
 fn custom_bottom_width_and_double_gap_survive_fractional_scroll() {
     let renderer = UiTreeCanvasRenderer::new(ThemeSnapshot::dark());
@@ -16,17 +39,7 @@ fn custom_bottom_width_and_double_gap_survive_fractional_scroll() {
                 let source =
                     render_source_with_canvas(&renderer, (24, 24), (24, 16), scale, offset, &tree);
                 let rows = colored_rows(&source, 8 * pitch, 0xaa5500);
-                if style == UiGridBorderLineStyle::Thick {
-                    assert_eq!(rows.len(), 3 * pitch, "scale={scale} offset={offset}");
-                    assert!(rows.windows(2).all(|pair| pair[1] == pair[0] + 1));
-                } else {
-                    assert_eq!(rows.len(), 2 * pitch, "scale={scale} offset={offset}");
-                    assert_eq!(
-                        rows[pitch - 1] + pitch + 1,
-                        rows[pitch],
-                        "rows={rows:?} scale={scale} offset={offset}"
-                    );
-                }
+                assert_border_rows(style, &rows, pitch, scale, offset);
             }
         }
     }

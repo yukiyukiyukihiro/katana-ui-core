@@ -1,3 +1,4 @@
+from ci.workflow_source import workflow_source
 import unittest
 from pathlib import Path
 from .fixtures import workflow_step
@@ -9,15 +10,9 @@ class PublishingTest(unittest.TestCase):
         ffmpeg_installer = (
             root / "scripts/ci/install-ffmpeg.sh"
         ).read_text(encoding="utf-8")
-        preflight = (root / ".github/workflows/release-preflight.yml").read_text(
-            encoding="utf-8"
-        )
-        release = (root / ".github/workflows/release.yml").read_text(
-            encoding="utf-8"
-        )
-        test_and_build = (root / ".github/workflows/test-and-build.yml").read_text(
-            encoding="utf-8"
-        )
+        preflight = workflow_source((root / ".github/workflows/release-preflight.yml"))
+        release = workflow_source((root / ".github/workflows/release.yml"))
+        test_and_build = workflow_source((root / ".github/workflows/test-and-build.yml"))
 
         self.assertIn(
             'KUC_APT_TIMEOUT_SECONDS=600 exec bash "${script_dir}/install-apt-packages.sh" ffmpeg',
@@ -26,7 +21,8 @@ class PublishingTest(unittest.TestCase):
         self.assertEqual(
             workflow_step(test_and_build, "Install ffmpeg on Ubuntu"),
             "      - name: Install ffmpeg on Ubuntu\n"
-            "        if: steps.reuse.outputs.reuse != 'true' && matrix.os == 'ubuntu-24.04'\n"
+            "        if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'ubuntu-24.04'\n"
+            "        shell: bash\n"
             "        run: bash scripts/ci/install-ffmpeg.sh",
         )
         self.assertLess(
@@ -36,7 +32,8 @@ class PublishingTest(unittest.TestCase):
         self.assertEqual(
             workflow_step(test_and_build, "Install ffmpeg on macOS"),
             "      - name: Install ffmpeg on macOS\n"
-            "        if: steps.reuse.outputs.reuse != 'true' && matrix.os == 'macos-latest'\n"
+            "        if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'macos-latest'\n"
+            "        shell: bash\n"
             "        run: brew install ffmpeg",
         )
         self.assertLess(
@@ -46,7 +43,8 @@ class PublishingTest(unittest.TestCase):
         self.assertEqual(
             workflow_step(test_and_build, "Install ffmpeg on Windows"),
             "      - name: Install ffmpeg on Windows\n"
-            "        if: steps.reuse.outputs.reuse != 'true' && matrix.os == 'windows-latest'\n"
+            "        if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'windows-latest'\n"
+            "        shell: pwsh\n"
             "        run: choco install ffmpeg --yes --no-progress",
         )
         self.assertLess(
@@ -56,6 +54,7 @@ class PublishingTest(unittest.TestCase):
         self.assertEqual(
             workflow_step(preflight, "Install headless display and ffmpeg"),
             "      - name: Install headless display and ffmpeg\n"
+            "        shell: bash\n"
             "        run: bash scripts/ci/install-headless-display.sh --with-ffmpeg",
         )
         self.assertNotIn("Install ffmpeg for release check", preflight)
@@ -71,9 +70,7 @@ class PublishingTest(unittest.TestCase):
 
     def test_release_publish_retry_uses_the_immutable_tag_publish_script(self) -> None:
         root = Path(__file__).resolve().parents[2]
-        source = (root / ".github/workflows/release-publish-retry.yml").read_text(
-            encoding="utf-8"
-        )
+        source = workflow_source((root / ".github/workflows/release-publish-retry.yml"))
 
         self.assertIn("cd release-source", source)
         self.assertIn(

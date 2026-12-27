@@ -134,3 +134,6 @@ fn code_and_quote_alignment_accumulate_indent_and_explicit_text_padding() {
 #[path = "tests/preview_text_paint.rs"]
 mod preview_text_paint;
 use preview_text_paint::text_role_node;
+
+#[path = "tests/role_background.rs"]
+mod role_background;

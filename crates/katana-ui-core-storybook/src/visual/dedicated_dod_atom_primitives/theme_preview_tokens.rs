@@ -96,51 +96,29 @@ pub(super) fn interactive_theme_preview_tokens(
 ) -> (u32, u32, u32, u32, u32, &'static str) {
     let theme = &scenario.screen_state.live.theme_tokens;
     if theme.keyboard_selected_light() {
-        (
+        return (
             LIGHT_BACKGROUND,
             LIGHT_SURFACE,
             LIGHT_PANEL,
             LIGHT_BORDER,
             common::SUCCESS,
             "keyboard: light token",
-        )
-    } else if theme.resized() {
-        (
-            palette.background,
-            palette.surface,
-            palette.panel,
-            palette.border,
-            common::WARN,
-            "resize: spacing token",
-        )
-    } else if theme.focused() {
-        (
-            palette.background,
-            palette.surface,
-            palette.panel,
-            common::SUCCESS,
-            common::TOKEN,
-            "focus: token swatch",
-        )
-    } else if theme.hovered() {
-        (
-            palette.background,
-            palette.surface,
-            palette.panel,
-            palette.border,
-            common::SUCCESS,
-            "hover: accent token",
-        )
-    } else {
-        (
-            palette.background,
-            palette.surface,
-            palette.panel,
-            palette.border,
-            common::TOKEN,
-            "theme action: light -> dark",
-        )
+        );
     }
+    let (border, accent, label) = match () {
+        _ if theme.resized() => (palette.border, common::WARN, "resize: spacing token"),
+        _ if theme.focused() => (common::SUCCESS, common::TOKEN, "focus: token swatch"),
+        _ if theme.hovered() => (palette.border, common::SUCCESS, "hover: accent token"),
+        _ => (palette.border, common::TOKEN, "theme action: light -> dark"),
+    };
+    (
+        palette.background,
+        palette.surface,
+        palette.panel,
+        border,
+        accent,
+        label,
+    )
 }
 
 pub(in super::super) fn text_grid(

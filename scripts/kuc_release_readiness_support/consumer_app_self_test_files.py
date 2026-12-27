@@ -33,7 +33,7 @@ def write_consumer_app_self_test_files(
     source_tokens = [
         "ComponentTree::new Panel::new SplitPane::new ScrollArea::new",
         "CloseableTabStrip::new Input::new TextArea::new SelectionList::new",
-        "Toolbar::new apply_action CloseableTabStripAction::AddTab",
+        "apply_action CloseableTabStripAction::AddTab",
         "add_fixed_tab consumer_app_keeps_endpoint_closes_noop_and_non_closeable_tabs",
         "consumer_app_handles_input_textarea_scroll_split_and_tabs",
     ]
@@ -57,10 +57,12 @@ def write_consumer_app_self_test_files(
             )
         )
     source = " ".join(source_tokens)
-    (app / "src/lib.rs").write_text(source, encoding="utf-8")
-    (app / "src/fixtures.rs").write_text(source, encoding="utf-8")
+    (app / "src/lib.rs").write_text("mod fixtures;\n#[cfg(test)]\nmod tests;\n", encoding="utf-8")
+    (app / "src/fixtures.rs").write_text("mod panel;\n", encoding="utf-8")
+    (app / "src/fixtures").mkdir()
+    (app / "src/fixtures/panel.rs").write_text("Toolbar::new", encoding="utf-8")
     (app / "src/tests.rs").write_text(source, encoding="utf-8")
-    (app / "src/main.rs").write_text(source, encoding="utf-8")
+    (app / "src/main.rs").write_text("fn main() {}", encoding="utf-8")
 
 
 def write_storybook_requirement_gate_self_test_files(

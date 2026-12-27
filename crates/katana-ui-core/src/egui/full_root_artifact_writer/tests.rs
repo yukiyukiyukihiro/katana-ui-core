@@ -11,8 +11,7 @@ use crate::egui::text_command_surface::{
 };
 use crate::text_surface::{TextSurfaceProps, TextSurfaceViewport};
 use image::GenericImageView;
-use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::path::Path;
 
 const ROOT_FRAME_WIDTH: f32 = 640.0;
 const ROOT_FRAME_HEIGHT: f32 = 360.0;
@@ -148,13 +147,8 @@ fn text_surface() -> TextSurfaceProps {
     props
 }
 
-fn tempfile_dir(label: &str) -> PathBuf {
-    let pid = std::process::id();
-    let millis = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("system clock should work")
-        .as_millis();
-    let path = std::env::temp_dir().join(format!("kuc-full-root-{label}-{pid}-{millis}"));
-    std::fs::create_dir_all(&path).expect("test directory should create");
-    path
+fn tempfile_dir(label: &str) -> crate::egui::motion_artifact_writer::test_temp::TestTempDir {
+    crate::egui::motion_artifact_writer::test_temp::TestTempDir::new(&format!(
+        "kuc-full-root-{label}-"
+    ))
 }

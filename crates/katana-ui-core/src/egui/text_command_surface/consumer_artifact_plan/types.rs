@@ -1,13 +1,10 @@
-//! Consumer-defined full-editor artifacts without consumer-owned input or rendering.
-use super::super::EguiTextCommandSurfaceHostRoot;
-
 use std::path::PathBuf;
 
 pub(super) const SCHEMA_VERSION: u16 = 1;
 
 pub(super) const MULTI_STAGE_SCHEMA_VERSION: u16 = 2;
 
-pub(super) const MAX_LEAF_IDENTIFIER_LENGTH: usize = 256;
+const MAX_LEAF_IDENTIFIER_LENGTH: usize = 256;
 
 /// KUC-owned generic interaction categories accepted by artifact plans.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -44,19 +41,6 @@ pub enum GenericEffectClass {
     OpaqueForwarding,
 }
 
-/// Opaque consumer leaf identifier used only to bind a KUC-issued artifact stage.
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct ConsumerArtifactLeafId(String);
-
-pub use stage_binding::ConsumerArtifactStageBinding;
-
-/// Versioned input to the KUC artifact issuer.
-pub struct ConsumerArtifactPlanV1 {
-    schema_version: u16,
-    initial_revision: u64,
-    bindings: Vec<ConsumerArtifactStageBinding>,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConsumerArtifactPlanError {
     UnsupportedSchemaVersion(u16),
@@ -90,58 +74,49 @@ pub enum ConsumerArtifactPlanError {
     StaleClipboardResponse,
 }
 
-mod clipboard;
+/// Opaque consumer leaf identifier used only to bind a KUC-issued artifact stage.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ConsumerArtifactLeafId(String);
 
-mod evidence;
-mod evidence_accessors;
+impl GenericInteractionClass {
+    /// The complete KUC-owned full-editor sequence accepted by v1 artifact plans.
+    pub const FULL_EDITOR_SEQUENCE: [Self; 10] = [
+        Self::TextInput,
+        Self::ImeCommit,
+        Self::Selection,
+        Self::Scroll,
+        Self::ToolbarActivation,
+        Self::FloatingToolbar,
+        Self::Search,
+        Self::ContextMenu,
+        Self::AccessibilityActivation,
+        Self::ViewportResize,
+    ];
+}
 
-mod execution;
+impl ConsumerArtifactLeafId {
+    pub fn new(value: impl Into<String>) -> Result<Self, ConsumerArtifactPlanError> {
+        let value = value.into();
+        if value.trim().is_empty()
+            || value.len() > MAX_LEAF_IDENTIFIER_LENGTH
+            || value.contains('\0')
+        {
+            return Err(ConsumerArtifactPlanError::InvalidLeafId);
+        }
+        Ok(Self(value))
+    }
 
-mod execution_error;
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
 
-mod execution_frame;
-
-mod issuer;
-
-mod multi_stage_plan;
-
-mod receipt;
-
-mod stage_binding;
-
-mod stage_interactions;
-
-mod support;
-
-#[cfg(test)]
-mod tests;
-
-mod text_interactions;
-
-mod unicode_evidence;
-
-pub use clipboard::{
-    ConsumerArtifactClipboardOperation, ConsumerArtifactClipboardPort,
-    ConsumerArtifactClipboardPortError, ConsumerArtifactClipboardReceipt,
-    ConsumerArtifactClipboardRequest, ConsumerArtifactClipboardResponse,
-};
-
-pub use evidence::ConsumerArtifactEvidence;
-
-pub use execution::IssuedConsumerArtifactPlan;
-
-pub use execution_error::ConsumerArtifactPlanExecutionError;
-
-pub use issuer::ConsumerArtifactPlanIssuer;
-
-pub use multi_stage_plan::ConsumerArtifactPlanV2;
-
-pub use receipt::ConsumerArtifactForwardingReceipt;
-
-#[path = "types/consumer_artifact_plan_v1.rs"]
-mod consumer_artifact_plan_v1;
-
-#[path = "types/artifact_consumer_error.rs"]
-mod artifact_consumer_error;
-#[cfg(test)]
-use artifact_consumer_error::format_artifact_error;
+impl std::fmt::Debug for ConsumerArtifactLeafId {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_tuple("ConsumerArtifactLeafId")
+            .field(&self.0)
+            .finish()
+    }
+}

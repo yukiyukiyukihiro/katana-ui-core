@@ -1,0 +1,33 @@
+name: Verify immutable recovery inputs
+description: Verify immutable recovery inputs for the checked-out candidate
+runs:
+  using: composite
+  steps:
+    - name: Verify fixed merged PR and source
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: |
+        gh pr view "${RECOVERY_PR_NUMBER}" --repo "${GITHUB_REPOSITORY}" \
+          --json number,state,baseRefName,headRefName,headRefOid,mergeCommit > "${RUNNER_TEMP}/pr.json"
+        python3 recovery-tools/scripts/release/assert-v070-recovery.py \
+          --pull-request "${RUNNER_TEMP}/pr.json" \
+          --source release-source \
+          --repository "${GITHUB_REPOSITORY}"
+
+    - name: Verify fixed strict preflight evidence
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: |
+        evidence_root="${RUNNER_TEMP}/release-check-evidence"
+        mkdir -p "${evidence_root}"
+        gh run download "${RECOVERY_PREFLIGHT_RUN_ID}" --repo "${GITHUB_REPOSITORY}" \
+          --name kuc-release-check-evidence --dir "${evidence_root}"
+        gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RECOVERY_PREFLIGHT_RUN_ID}" > "${evidence_root}/source-run.json"
+        python3 recovery-tools/scripts/release/verify-reusable-release-evidence.py \
+          --repo release-source \
+          --candidate "${evidence_root}/release-evidence.json" \
+          --source-run "${evidence_root}/source-run.json" \
+          --expected-source-sha "${RECOVERY_PR_HEAD_SHA}" \
+          --repository "${GITHUB_REPOSITORY}"

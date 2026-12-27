@@ -1,7 +1,7 @@
 use super::canvas::Canvas;
 use katana_ui_core::molecule::RgbaColor;
 use katana_ui_core::render_model::UiIconProps;
-use katana_ui_core::svg_raster::{UiSvgRasterRequest, UiSvgRasterizer};
+use katana_ui_core::svg_raster::{UiSvgRasterError, UiSvgRasterRequest, UiSvgRasterizer};
 use std::cell::RefCell;
 
 const RGBA_CHANNEL_COUNT: usize = 4;
@@ -38,8 +38,9 @@ impl SvgIconRaster {
             color: rgba_color(color),
         };
         let raster = SVG_RASTERIZER.with(|rasterizer| rasterizer.borrow_mut().rasterize(&request));
-        let Ok(raster) = raster else {
-            return false;
+        let raster = match raster {
+            Ok(raster) => raster,
+            Err(error) => return rasterization_failed(error),
         };
 
         let raster_width = raster.width_px as usize;
@@ -63,6 +64,18 @@ impl SvgIconRaster {
             }
         }
         true
+    }
+}
+
+fn rasterization_failed(error: UiSvgRasterError) -> bool {
+    match error {
+        UiSvgRasterError::EmptySource
+        | UiSvgRasterError::InvalidConfiguration { .. }
+        | UiSvgRasterError::InvalidDimensions { .. }
+        | UiSvgRasterError::DimensionsExceedMaximum { .. }
+        | UiSvgRasterError::PixelBufferOverflow { .. }
+        | UiSvgRasterError::InvalidSvg(_)
+        | UiSvgRasterError::AllocationFailed { .. } => false,
     }
 }
 

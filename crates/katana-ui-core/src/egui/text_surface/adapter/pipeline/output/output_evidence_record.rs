@@ -130,11 +130,17 @@ impl EguiTextSurfaceAdapter {
         bounds: crate::render_model::UiRect,
     ) {
         if input_policy.publish_text_input_target {
-            crate::egui::text_command_surface::accesskit_evidence::record(ui.ctx(), crate::egui::text_command_surface::accesskit_evidence::AccessKitEvidence {
-            response_id: root_id, bounds, label: surface.props().accessibility_label.clone(),
-            disabled: record.frame.accessibility.root.disabled, target_identity: record.hit_target.clone(),
-            target_class: crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::TextInput,
-        });
+            crate::egui::accesskit_frame::AccessKitEvidenceLedger::record(
+                ui.ctx(),
+                crate::egui::accesskit_frame::AccessKitEvidence {
+                    response_id: root_id,
+                    bounds,
+                    label: surface.props().accessibility_label.clone(),
+                    disabled: record.frame.accessibility.root.disabled,
+                    target_identity: record.hit_target.clone(),
+                    target_class: crate::egui::accesskit_frame::AccessKitTargetClass::TextInput,
+                },
+            );
         }
     }
 
@@ -148,11 +154,18 @@ impl EguiTextSurfaceAdapter {
         bounds: crate::render_model::UiRect,
     ) {
         if input_policy.publish_context_target {
-            crate::egui::text_command_surface::accesskit_evidence::record(ui.ctx(), crate::egui::text_command_surface::accesskit_evidence::AccessKitEvidence {
-            response_id: root_id, bounds, label: surface.props().accessibility_label.clone(),
-            disabled: record.frame.accessibility.root.disabled, target_identity: "kuc.text-surface.context-target".to_owned(),
-            target_class: crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::TextSurfaceContextTarget,
-        });
+            crate::egui::accesskit_frame::AccessKitEvidenceLedger::record(
+                ui.ctx(),
+                crate::egui::accesskit_frame::AccessKitEvidence {
+                    response_id: root_id,
+                    bounds,
+                    label: surface.props().accessibility_label.clone(),
+                    disabled: record.frame.accessibility.root.disabled,
+                    target_identity: "kuc.text-surface.context-target".to_owned(),
+                    target_class:
+                        crate::egui::accesskit_frame::AccessKitTargetClass::TextSurfaceContextTarget,
+                },
+            );
         }
     }
 }

@@ -1,0 +1,131 @@
+name: Run product and noncoverage checks
+description: Run product and noncoverage checks for the checked-out candidate
+outputs:
+  version:
+    description: version from version
+    value: ${{ steps.version.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - name: Admit final candidate to full verification
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: python3 scripts/release/assert-full-gate-admission.py
+
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      with:
+        toolchain: stable
+        components: clippy, rustfmt
+
+    - name: Cache cargo
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        shared-key: release-preflight-ubuntu-stable-all-features
+
+    - name: Install just
+      uses: taiki-e/install-action@eab514b2fc3c724850719e922b511e378a80343b # just
+
+    - name: Check release evidence fixtures before the full gate
+      shell: bash
+      run: python3 scripts/test_receipt_refresh_subprocess.py
+
+    - name: Check release readiness before expensive setup
+      shell: bash
+      run: |
+        python3 scripts/assert-kuc-release-readiness.py --self-test
+        python3 scripts/assert-kuc-release-readiness.py
+
+    - name: Install ast-lint
+      shell: bash
+      run: just ast-lint-install
+
+    - name: Install headless display and ffmpeg
+      shell: bash
+      run: bash scripts/ci/install-headless-display.sh --with-ffmpeg
+
+    - name: Resolve version
+      id: version
+      if: startsWith(github.head_ref, 'release/v')
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        HEAD_REF: ${{ github.head_ref }}
+      run: bash scripts/release/resolve-release-version.sh "$EVENT_NAME" "" "$HEAD_REF"
+
+    - name: Prepare release gate manifest
+      if: startsWith(github.head_ref, 'release/v')
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        GATE_MANIFEST: ${{ runner.temp }}/kuc-release-gate-manifest.json
+      shell: bash
+      run: |
+        unresolved=0
+        if [[ -n "${PR_NUMBER}" ]]; then
+          query='query($owner:String!,$repo:String!,$number:Int!,$endCursor:String){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:100,after:$endCursor){nodes{isResolved}pageInfo{hasNextPage,endCursor}}}}}'
+          unresolved="$(gh api graphql --paginate -f query="${query}" -F owner="${GITHUB_REPOSITORY%%/*}" -F repo="${GITHUB_REPOSITORY##*/}" -F number="${PR_NUMBER}" -F endCursor=null | jq -s '[.[].data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved == false)] | length')"
+        fi
+        python3 scripts/release/verify-release-gate.py \
+          --write-manifest "${GATE_MANIFEST}" \
+          --sha "${GITHUB_SHA}" \
+          --unresolved-review-threads "${unresolved}" \
+          --preflight-status passed
+
+    - name: Verify release gate start conditions
+      id: release_gate_start
+      if: startsWith(github.head_ref, 'release/v')
+      env:
+        GATE_MANIFEST: ${{ runner.temp }}/kuc-release-gate-manifest.json
+        GATE_STATE: ${{ runner.temp }}/kuc-release-gate-state.json
+      shell: bash
+      run: python3 scripts/release/verify-release-gate.py --manifest "${GATE_MANIFEST}" --expected-sha "${GITHUB_SHA}" --phase start --state-output "${GATE_STATE}"
+
+    - name: Quality gate
+      # WHY: release PR は直後の release-check が同じ check を内包するため二重実行しない。
+      if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/v')
+      shell: bash
+      run: just check
+
+    - name: Release check (noncoverage)
+      id: release_check_noncoverage
+      if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'release/v')
+      shell: bash
+      run: just VERSION="${{ steps.version.outputs.version }}" release-check-noncoverage
+
+    - name: Write noncoverage gate evidence
+      if: steps.release_check_noncoverage.outcome == 'success' && startsWith(github.head_ref, 'release/v')
+      env:
+        EVIDENCE: ${{ runner.temp }}/kuc-release-check-noncoverage-evidence/noncoverage.json
+      shell: bash
+      run: |
+        python3 scripts/release/split_gate_evidence.py write \
+          --gate noncoverage \
+          --output "${EVIDENCE}" \
+          --repository "${GITHUB_REPOSITORY}" \
+          --source-sha "${{ github.event.pull_request.head.sha }}" \
+          --tested-sha "${GITHUB_SHA}" \
+          --run-id "${GITHUB_RUN_ID}" \
+          --run-attempt "${GITHUB_RUN_ATTEMPT}" \
+          --version "${{ steps.version.outputs.version }}"
+
+    - name: Upload noncoverage gate evidence
+      if: steps.release_check_noncoverage.outcome == 'success' && startsWith(github.head_ref, 'release/v')
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: kuc-release-check-noncoverage-evidence-attempt-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/kuc-release-check-noncoverage-evidence/noncoverage.json
+        if-no-files-found: error
+        archive: true
+
+    - name: Upload release gate state for final aggregation
+      if: steps.release_gate_start.outcome == 'success' && startsWith(github.head_ref, 'release/v')
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: kuc-release-gate-state-attempt-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/kuc-release-gate-manifest.json
+          ${{ runner.temp }}/kuc-release-gate-state.json
+        if-no-files-found: error
+        archive: true

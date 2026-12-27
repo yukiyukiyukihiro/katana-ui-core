@@ -10,7 +10,7 @@ const COMMAND_CHROME_SEARCH_LOGIC: &str =
     include_str!("../src/molecule/command_chrome/search_logic.rs");
 
 #[test]
-fn legacy_search_strip_keeps_its_serialized_public_shape() {
+fn legacy_search_strip_keeps_its_serialized_public_shape() -> Result<(), serde_json::Error> {
     let strip = SearchControlStrip::new("Search controls")
         .query("heading")
         .options(SearchOptions {
@@ -22,16 +22,12 @@ fn legacy_search_strip_keeps_its_serialized_public_shape() {
         .replace_mode(ReplaceMode::Visible)
         .replace_value("title");
 
-    let strip_json = serde_json::to_value(&strip);
-
-    assert!(strip_json.is_ok());
-    let Ok(strip_json) = strip_json else {
-        return;
-    };
+    let strip_json = serde_json::to_value(&strip)?;
     assert_eq!(Some("Search controls"), strip_json["label"].as_str());
     assert_eq!(Some("heading"), strip_json["query"].as_str());
     assert_eq!(Some(true), strip_json["options"]["use_regex"].as_bool());
     assert_eq!(Some("Visible"), strip_json["replace_mode"].as_str());
+    Ok(())
 }
 
 #[test]

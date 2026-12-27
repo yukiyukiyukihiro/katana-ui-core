@@ -1,6 +1,8 @@
 mod capture;
 mod constants;
 mod crop_observation;
+#[cfg(any(feature = "storybook-artifacts", feature = "native-ime-evidence"))]
+pub(super) mod font_source;
 mod model;
 #[cfg(feature = "native-ime-evidence")]
 mod native_session;

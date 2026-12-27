@@ -90,17 +90,18 @@ impl PixelEvidence {
                 + (x - canvas.x) as usize)
                 * RGBA_CHANNEL_COUNT;
             let expected = expected_glyph_pixel(pixel, &background);
-            if pixels[offset..offset + RGBA_CHANNEL_COUNT] == expected {
-                if expected != background {
-                    matched += 1;
-                    if (pixel[0] != pixel[1] || pixel[1] != pixel[2])
-                        && (expected[0] != expected[1] || expected[1] != expected[2])
-                    {
-                        matched_chromatic += 1;
-                    }
-                }
-            } else {
+            if pixels[offset..offset + RGBA_CHANNEL_COUNT] != expected {
                 mismatched += 1;
+                continue;
+            }
+            if expected == background {
+                continue;
+            }
+            matched += 1;
+            if (pixel[0] != pixel[1] || pixel[1] != pixel[2])
+                && (expected[0] != expected[1] || expected[1] != expected[2])
+            {
+                matched_chromatic += 1;
             }
         }
         (matched, mismatched, matched_chromatic)

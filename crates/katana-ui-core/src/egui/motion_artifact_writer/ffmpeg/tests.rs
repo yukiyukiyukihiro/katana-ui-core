@@ -8,8 +8,6 @@ use crate::egui::motion_artifact_writer::fake_ffmpeg::{FakeFfmpegSpec, install};
 
 use crate::egui::system::ProcessService;
 
-use std::path::PathBuf;
-
 #[cfg(unix)]
 use std::process::Output;
 
@@ -22,6 +20,17 @@ struct PathEnvGuard {
 #[test]
 fn parse_framemd5_dimensions_rejects_invalid_prefix_or_values() {
     assert!(super::parse_framemd5_dimensions("no prefix").is_err());
+    for (raw, expected) in [
+        ("12", "dimensions"),
+        ("x10", "width"),
+        ("1x", "height"),
+        ("1x2x3", "height"),
+    ] {
+        let result = super::parse_framemd5_dimensions(&format!("{STAGE_DIMENSIONS_PREFIX}{raw}"));
+        assert!(
+            matches!(result, Err(MotionArtifactError::Encoder(message)) if message.contains(expected))
+        );
+    }
     assert!(super::parse_framemd5_dimensions(&format!("{STAGE_DIMENSIONS_PREFIX}2x"),).is_err());
     assert!(super::parse_framemd5_dimensions(&format!("{STAGE_DIMENSIONS_PREFIX}x10"),).is_err());
 }

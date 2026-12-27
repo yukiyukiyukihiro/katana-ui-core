@@ -3,6 +3,7 @@ mod bulk;
 mod events;
 mod options;
 mod planner;
+mod projection;
 mod render;
 mod retained_actions;
 mod retained_selection;
@@ -50,22 +51,6 @@ pub struct DiagnosticsListRenderSnapshot {
     pub items: Vec<DiagnosticItem>,
     pub scopes: Vec<DiagnosticScopeInput>,
     pub visible: DiagnosticsVisibleSnapshot,
-}
-
-#[cfg(feature = "egui")]
-impl DiagnosticsListRenderSnapshot {
-    pub(crate) fn visible_items(&self) -> impl Iterator<Item = (usize, &DiagnosticItem)> {
-        self.visible
-            .visible_ids
-            .iter()
-            .enumerate()
-            .filter_map(|(index, id)| {
-                self.items
-                    .iter()
-                    .find(|item| &item.id == id)
-                    .map(|item| (index, item))
-            })
-    }
 }
 
 impl DiagnosticsList {
@@ -195,3 +180,6 @@ impl DiagnosticsList {
             .apply_action(action, &self.items, &self.scopes, &self.options)
     }
 }
+
+#[cfg(test)]
+mod projection_tests;

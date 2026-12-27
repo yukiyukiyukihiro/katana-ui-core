@@ -1,4 +1,5 @@
 from __future__ import annotations
+from ci.workflow_source import workflow_source
 import os
 from pathlib import Path
 import shutil
@@ -134,7 +135,7 @@ class DirectCleanupAcquiresGuardOnFixtureMethods:
         self.assertIn("current workspace", result.stderr)
 
     def test_release_preflight_keeps_failed_coverage_logs(self) -> None:
-        source = RELEASE_PREFLIGHT.read_text(encoding="utf-8")
+        source = workflow_source(RELEASE_PREFLIGHT)
         self.assertIn('COVERAGE_TEST_THREADS: "2"', source)
         self.assertIn(
             "KUC_COVERAGE_LOG_DIR: ${{ runner.temp }}/kuc-coverage-test-logs",

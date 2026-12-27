@@ -26,7 +26,7 @@ impl EguiTextCommandSurfaceRoot {
                 });
         let output_result = ui
             .add_enabled_ui(enabled, |ui| {
-                self.adapter.show_with_tab_strip(
+                self.adapter.render_children_in_frame(
                     ui,
                     &mut self.surface,
                     style,

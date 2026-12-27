@@ -24,7 +24,8 @@ fn enter_submits_and_shift_enter_inserts_newline() {
 }
 
 #[test]
-fn unconfigured_key_chord_is_ignored_without_mutating_state() {
+fn unconfigured_key_chord_is_ignored_without_mutating_state() -> Result<(), TextAreaValidationError>
+{
     let mut text_area = TextArea::new("Composer");
     let before = text_area.state().clone();
 
@@ -32,15 +33,12 @@ fn unconfigured_key_chord_is_ignored_without_mutating_state() {
         key: TextAreaKey::Enter,
         shift: true,
         primary_modifier: true,
-    });
-    assert!(outcome.is_ok(), "valid text area");
-    let Ok(outcome) = outcome else {
-        return;
-    };
+    })?;
 
     assert!(!outcome.handled);
     assert!(outcome.events.is_empty());
     assert_eq!(&before, text_area.state());
+    Ok(())
 }
 
 #[test]
@@ -93,14 +91,26 @@ fn grapheme_caret_and_delete_treat_joined_emoji_as_one_unit() {
     let after_emoji = format!("a{emoji}").len();
 
     let move_after_emoji = TextAreaAction::MoveCaret(TextAreaCaretMove::To(after_emoji));
-    let _ = text_area.apply_text_area_action(move_after_emoji.clone());
-    let _ = text_area.apply_text_area_action(TextAreaAction::MoveCaret(
-        TextAreaCaretMove::PreviousGrapheme,
-    ));
+    assert!(
+        text_area
+            .apply_text_area_action(move_after_emoji.clone())
+            .handled
+    );
+    assert!(
+        text_area
+            .apply_text_area_action(TextAreaAction::MoveCaret(
+                TextAreaCaretMove::PreviousGrapheme,
+            ))
+            .handled
+    );
     assert_eq!(after_a, text_area.state().caret);
 
-    let _ = text_area.apply_text_area_action(move_after_emoji);
-    let _ = text_area.apply_text_area_action(TextAreaAction::DeleteBackward);
+    assert!(text_area.apply_text_area_action(move_after_emoji).handled);
+    assert!(
+        text_area
+            .apply_text_area_action(TextAreaAction::DeleteBackward)
+            .handled
+    );
     assert_eq!("ab", text_area.state().value);
     assert_eq!(after_a, text_area.state().caret);
 }

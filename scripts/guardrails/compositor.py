@@ -31,14 +31,17 @@ class CompositorChecks:
             storybook_root / "command_chrome_artifact.rs",
             storybook_root / "command_chrome_artifact_writer_composite.rs",
         )
-        for caller in callers:
+        conversion = (storybook_root / "artifact_io.rs", storybook_root / "managed_files.rs")
+        for caller in (*callers, *conversion):
             if not caller.exists():
                 continue
             caller_source = self.read(caller)
-            if "ArtifactCompositor::compose" not in caller_source:
+            if caller in callers and "ArtifactCompositor::compose" not in caller_source:
                 failures.append(
                     f"{self.relative(caller)}: Storybook must call `ArtifactCompositor::compose`"
                 )
+            if caller in conversion and ("ArtifactCompositor" in caller_source or "egui::" in caller_source):
+                failures.append(f"{self.relative(caller)}: conversion may only use frame data")
             for token in (
                 "blend_at(",
                 "blend_fill(",

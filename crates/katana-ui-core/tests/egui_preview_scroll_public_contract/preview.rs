@@ -51,6 +51,28 @@ pub(super) fn key(key: egui::Key) -> egui::Event {
     }
 }
 
+fn focused_on(ctx: &egui::Context, id: egui::accesskit::NodeId) -> bool {
+    ctx.memory(|memory| {
+        memory
+            .focused()
+            .is_some_and(|focused| focused.accesskit_id() == id)
+    })
+}
+
+fn focus_with_tabs(
+    ctx: &egui::Context,
+    root: &mut EguiTextCommandSurfaceHostRoot,
+    id: egui::accesskit::NodeId,
+) {
+    for _ in 0..16 {
+        if focused_on(ctx, id) {
+            break;
+        }
+        frame(ctx, root, vec![key(egui::Key::Tab)]);
+    }
+    assert!(focused_on(ctx, id));
+}
+
 #[test]
 fn published_root_preview_wheel_and_each_back_to_top_input_preserve_once_semantics() {
     for mode in ["pointer", "keyboard", "accesskit"] {
@@ -96,21 +118,7 @@ fn published_root_preview_wheel_and_each_back_to_top_input_preserve_once_semanti
                     .to_vec()
             }
             "keyboard" => {
-                for _ in 0..16 {
-                    if ctx.memory(|memory| {
-                        memory
-                            .focused()
-                            .is_some_and(|focused| focused.accesskit_id() == id)
-                    }) {
-                        break;
-                    }
-                    frame(&ctx, &mut root, vec![key(egui::Key::Tab)]);
-                }
-                assert!(ctx.memory(|memory| {
-                    memory
-                        .focused()
-                        .is_some_and(|focused| focused.accesskit_id() == id)
-                }));
+                focus_with_tabs(&ctx, &mut root, id);
                 vec![key(egui::Key::Enter)]
             }
             _ => vec![egui::Event::AccessKitActionRequest(

@@ -150,5 +150,5 @@ pub(super) fn frame_with_raster_surface(
     });
     let emitted_textures = !output.textures_delta.set.is_empty();
     output.textures_delta.clear();
-    show_error.map_or_else(|| Ok(emitted_textures), Err)
+    show_error.map_or(Ok(emitted_textures), Err)
 }

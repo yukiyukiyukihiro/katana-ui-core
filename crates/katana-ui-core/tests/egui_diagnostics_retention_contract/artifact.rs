@@ -70,6 +70,7 @@ fn two_scope_stages_bind_real_accesskit_clicks_and_distinct_rendered_results() {
             evidence.accesskit_snapshot_hash()
         );
         assert_eq!(data["pixel_hash"], evidence.pixel_hash());
+        saved::verify(out.path(), &name, key, &data, &evidence);
         plan.consume_forwarding_receipt_once(evidence.into_forwarding_receipt())
             .unwrap();
     }
@@ -78,6 +79,7 @@ fn two_scope_stages_bind_real_accesskit_clicks_and_distinct_rendered_results() {
 
 #[test]
 fn missing_or_already_selected_scopes_cannot_issue_evidence() {
+    use katana_ui_core::egui::text_command_surface::ConsumerArtifactPlanError;
     for key in ["unknown", "opaque-one"] {
         let mut plan = ConsumerArtifactPlanIssuer::new()
             .issue_v2(ConsumerArtifactPlanV2::new(1, vec![stage(1, key)]))
@@ -88,5 +90,35 @@ fn missing_or_already_selected_scopes_cannot_issue_evidence() {
                 .is_err()
         );
         assert_eq!(out.path().read_dir().unwrap().count(), 0);
+        assert_eq!(plan.remaining_stage_count(), 1);
+        assert!(matches!(
+            plan.execute_next(&egui::Context::default(), out.path()),
+            Err(ConsumerArtifactPlanError::StageExecutionFailed(0))
+        ));
     }
+}
+
+#[path = "saved.rs"]
+mod saved;
+
+#[test]
+fn diagnostics_without_scopes_never_issue_artifact_evidence() {
+    let list = diagnostics([item("first", "a", 1)]);
+    let binding = ConsumerArtifactStageBinding::from_host_projection_lease(
+        ConsumerArtifactLeafId::new("no-scopes").unwrap(),
+        "opaque-two",
+        GenericInteractionClass::DiagnosticsScopeActivation,
+        GenericEffectClass::NoHostEffect,
+        lease(1, list),
+    );
+    let mut plan = ConsumerArtifactPlanIssuer::new()
+        .issue_v2(ConsumerArtifactPlanV2::new(1, vec![binding]))
+        .unwrap();
+    let out = tempfile::tempdir().unwrap();
+    assert!(
+        plan.execute_next(&egui::Context::default(), out.path())
+            .is_err()
+    );
+    assert_eq!(out.path().read_dir().unwrap().count(), 0);
+    assert_eq!(plan.remaining_stage_count(), 1);
 }

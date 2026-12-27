@@ -45,22 +45,7 @@ jobs:
         shell: bash
         env:
           SOURCE_SHA: ${{ inputs.source_sha || github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          source_sha="${SOURCE_SHA}"
-          if [[ ! "${source_sha}" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "source_sha must be a lowercase 40-character commit SHA" >&2
-            exit 2
-          fi
-          git fetch --no-tags origin "${source_sha}"
-          test "$(git rev-parse FETCH_HEAD)" = "${source_sha}"
-          python3 scripts/coverage/measure-strict-coverage.py \
-            --source-repo "${GITHUB_WORKSPACE}" \
-            --source-sha "${source_sha}" \
-            --work-root "${RUNNER_TEMP}/kuc-v072-strict-coverage" \
-            --build-jobs 2 \
-            --settings 2,4 \
-            --replicates 1
+        run: bash scripts/coverage/measure-fixed-source.sh
 
       - name: Upload strict coverage comparison
         if: always()
@@ -123,7 +108,7 @@ jobs:
           shared-key: release-preflight-ubuntu-stable-all-features
 
       - name: Install just
-        uses: taiki-e/install-action@09c9a90413186d3ef2b34fb38ffaf131655e6d2a # just
+        uses: taiki-e/install-action@eab514b2fc3c724850719e922b511e378a80343b # just
 
       - name: Check release evidence fixtures before the full gate
         run: python3 scripts/test_receipt_refresh_subprocess.py

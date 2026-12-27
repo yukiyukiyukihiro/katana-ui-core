@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from ci.workflow_source import workflow_source
 import os, re, subprocess, textwrap, unittest
 from scoped_ci_proofs import (
     AUTOMATION_FILES, ROOT, SCOPED_TESTS_BY_SOURCE, StagedProofTests, check_scoped_validation,
@@ -39,7 +40,7 @@ class ScopedCiContractTests(unittest.TestCase):
     def test_scoped_recovery_jobs_preserve_required_names_and_recheck_source(self) -> None:
         for relative, full_job, scoped_job, full_name, scoped_name in WORKFLOWS:
             with self.subTest(relative=relative):
-                source = (ROOT / relative).read_text(encoding="utf-8")
+                source = workflow_source((ROOT / relative))
                 self.assertIn("validation-scope:", source)
                 self.assertIn("release/recovery-*", source)
                 self.assertIn("release/ci-*", source)
@@ -60,10 +61,10 @@ class ScopedCiContractTests(unittest.TestCase):
                 self.assertIn("check-scoped-validation.py --base", scoped)
                 self.assertIn("--documentation", scoped)
                 self.assertIn("Install just for scoped contracts", scoped)
-                self.assertIn("taiki-e/install-action@09c9a90413186d3ef2b34fb38ffaf131655e6d2a", scoped)
+                self.assertIn("taiki-e/install-action@eab514b2fc3c724850719e922b511e378a80343b", scoped)
 
     def test_metadata_preflight_writes_a_current_head_attestation(self) -> None:
-        source = (ROOT / ".github/workflows/release-preflight.yml").read_text(encoding="utf-8")
+        source = workflow_source((ROOT / ".github/workflows/release-preflight.yml"))
         scoped = job_block(source, "scoped-preflight")
         self.assertIn("actions: read", source)
         self.assertIn("Install Rust for release metadata attestation", scoped)
@@ -75,7 +76,7 @@ class ScopedCiContractTests(unittest.TestCase):
         self.assertIn("metadata-attestation.json", scoped)
 
     def test_release_preflight_aggregates_candidate_matrix_under_required_name(self) -> None:
-        source = (ROOT / ".github/workflows/release-preflight.yml").read_text(encoding="utf-8")
+        source = workflow_source((ROOT / ".github/workflows/release-preflight.yml"))
         aggregate = job_block(source, "preflight")
         self.assertIn("name: preflight", aggregate)
         self.assertIn("needs: [validation-scope, full-preflight, strict-coverage, scoped-preflight, native-tools-candidate]", aggregate)
@@ -92,7 +93,7 @@ class ScopedCiContractTests(unittest.TestCase):
 
     def test_metadata_admission_waits_for_current_run_before_falling_back(self) -> None:
         for relative in (".github/workflows/release-preflight.yml", ".github/workflows/test-and-build.yml", ".github/workflows/native-ime-contract.yml"):
-            source = (ROOT / relative).read_text(encoding="utf-8")
+            source = workflow_source((ROOT / relative))
             self.assertIn("for attempt in $(seq 1 36)", source)
             self.assertIn("event=pull_request_target&head_sha=${PR_HEAD_SHA}&per_page=1", source)
             self.assertIn(".status", source)
@@ -104,7 +105,7 @@ class ScopedCiContractTests(unittest.TestCase):
             self.assertNotIn('"$run_created" < "$PR_EVENT_UPDATED_AT"', source)
             self.assertIn('"$run_repository" != "$REPOSITORY"', source)
     def test_release_preflight_aggregate_executes_all_scope_and_candidate_outcomes(self) -> None:
-        source = (ROOT / ".github/workflows/release-preflight.yml").read_text(encoding="utf-8")
+        source = workflow_source((ROOT / ".github/workflows/release-preflight.yml"))
         aggregate = job_block(source, "preflight")
         match = re.search(r"        run: \|\n((?:          .*\n?)+)", aggregate)
         self.assertIsNotNone(match)
@@ -177,7 +178,7 @@ class ScopedCiContractTests(unittest.TestCase):
                 self.assertNotEqual(outcome(*case), 0)
 
     def test_recovery_release_contract_remains_source_bound(self) -> None:
-        source = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        source = workflow_source((ROOT / ".github/workflows/release.yml"))
         self.assertIn("candidate-admission:", source)
         self.assertIn("needs: candidate-admission", source)
         self.assertIn("assert-publication-admission.py", source)

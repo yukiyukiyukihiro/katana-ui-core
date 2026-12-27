@@ -21,7 +21,7 @@ impl EguiCommandChromeAdapter {
         toolbar: &mut CommandChromeToolbar,
         raster_style: &CommandChromeRasterStyle,
         paint_style: &CommandChromePaintStyle,
-        target_class: crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass,
+        target_class: crate::egui::accesskit_frame::AccessKitTargetClass,
     ) -> Result<EguiCommandChromeOutput, EguiCommandChromeError> {
         let start = ui.cursor().min;
         let actions = toolbar.actions().to_vec();

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from ci.workflow_source import workflow_source
 
 import copy
 import importlib.util
@@ -39,7 +40,7 @@ def closed_event(pr: dict[str, object] | None = None) -> dict[str, object]:
 
 class PublicationAdmissionTests(unittest.TestCase):
     def test_release_workflow_admits_before_native_tools_without_retesting_contracts(self) -> None:
-        source = (REPO / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        source = workflow_source((REPO / ".github/workflows/release.yml"))
         self.assertNotIn("native-contract:", source)
         self.assertNotIn("run: just VERSION=", source)
         self.assertNotIn("docker build", source)

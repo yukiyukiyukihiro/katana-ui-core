@@ -72,6 +72,12 @@ coverage_profile_signature() {
       scripts/assert-strict-coverage-json.py \
       scripts/assert-strict-coverage-lcov.py \
       scripts/strict_coverage_lcov_support/*.py \
+      scripts/diagnostics_coverage/*.py \
+      scripts/ui_boundaries_runner.py \
+      scripts/ui_boundaries/*.py \
+      scripts/temp_lifetime/*.py \
+      scripts/verify_test_lifetime.py \
+      just/*.just \
       scripts/coverage/run_test_binaries_support/*.py \
       scripts/coverage/run-test-binaries.py \
       scripts/coverage/image-runtime-id.py \
@@ -90,6 +96,10 @@ coverage_profile_signature() {
         if [[ -d .cargo ]]; then
           find .cargo -maxdepth 1 -type f \( -name config -o -name config.toml \) -print0
         fi
+        find crates/katana-ui-core crates/katana-ui-core-storybook examples/kuc-consumer-app \
+          -type f -name '*.rs' -print0
+        find scripts/ui_boundaries scripts/temp_history scripts/ui_consumer scripts/guardrails scripts/ui_comparison \
+          -type f \( -name '*.py' -o -name 'requirements*.txt' \) -print0
         find . -maxdepth 1 -type f \
           \( -name rust-toolchain -o -name rust-toolchain.toml \) -print0
       } | sort -z

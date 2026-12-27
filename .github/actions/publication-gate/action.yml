@@ -1,0 +1,138 @@
+name: Verify release and record admission
+description: Verify release and record admission for the checked-out candidate
+outputs:
+  version:
+    description: version from version
+    value: ${{ steps.version.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      with:
+        toolchain: stable
+        components: clippy, rustfmt
+
+    - name: Cache cargo
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        shared-key: release-ubuntu-stable-publish
+
+    - name: Install just
+      uses: taiki-e/install-action@eab514b2fc3c724850719e922b511e378a80343b # just
+
+    - name: Resolve version
+      id: version
+      shell: bash
+      env:
+        PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      run: |
+        bash scripts/release/resolve-release-version.sh \
+          "${{ github.event_name }}" \
+          "" \
+          "$PR_HEAD_REF"
+
+    - name: Prepare release gate manifest
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        GATE_MANIFEST: ${{ runner.temp }}/kuc-release-gate-manifest.json
+      shell: bash
+      run: |
+        unresolved=0
+        if [[ -n "${PR_NUMBER}" ]]; then
+          query='query($owner:String!,$repo:String!,$number:Int!,$endCursor:String){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:100,after:$endCursor){nodes{isResolved}pageInfo{hasNextPage,endCursor}}}}}'
+          unresolved="$(gh api graphql --paginate -f query="${query}" -F owner="${GITHUB_REPOSITORY%%/*}" -F repo="${GITHUB_REPOSITORY##*/}" -F number="${PR_NUMBER}" -F endCursor=null | jq -s '[.[].data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved == false)] | length')"
+        fi
+        python3 scripts/release/verify-release-gate.py \
+          --write-manifest "${GATE_MANIFEST}" \
+          --sha "${GITHUB_SHA}" \
+          --unresolved-review-threads "${unresolved}" \
+          --preflight-status passed
+
+    - name: Verify release gate start conditions
+      id: release_gate_start
+      env:
+        GATE_MANIFEST: ${{ runner.temp }}/kuc-release-gate-manifest.json
+        GATE_STATE: ${{ runner.temp }}/kuc-release-gate-state.json
+      shell: bash
+      run: python3 scripts/release/verify-release-gate.py --manifest "${GATE_MANIFEST}" --expected-sha "${GITHUB_SHA}" --phase start --state-output "${GATE_STATE}"
+
+    - name: Find verified reusable release check
+      id: reusable_evidence
+      env:
+        GH_TOKEN: ${{ github.token }}
+        EVIDENCE_ROOT: ${{ runner.temp }}/kuc-release-check-evidence
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      shell: bash
+      run: |
+        mkdir -p "${EVIDENCE_ROOT}"
+        while read -r run_id; do
+          candidate_dir="${EVIDENCE_ROOT}/${run_id}"
+          mkdir -p "${candidate_dir}"
+          if ! gh run download "${run_id}" --repo "${GITHUB_REPOSITORY}" --name kuc-release-check-evidence --dir "${candidate_dir}"; then
+            continue
+          fi
+          if ! gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}" > "${candidate_dir}/source-run.json"; then
+            continue
+          fi
+          source_sha="$(jq -r '.head_sha // empty' "${candidate_dir}/source-run.json")"
+          if [[ -z "${source_sha}" ]] || ! git fetch --no-tags origin "${source_sha}"; then
+            continue
+          fi
+          if python3 scripts/release/verify-reusable-release-evidence.py \
+            --candidate "${candidate_dir}/release-evidence.json" \
+            --source-run "${candidate_dir}/source-run.json" \
+            --expected-source-sha "${{ github.event.pull_request.head.sha }}" \
+            --repository "${GITHUB_REPOSITORY}"; then
+            echo "reuse=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+        done < <(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows/release-preflight.yml/runs?event=pull_request&status=success&head_sha=${PR_HEAD_SHA}&per_page=100" --jq '.workflow_runs[].id')
+        # base管理のadmission artifactを先に再取得・再検証する。run一覧はlocatorであり、
+        # trusted_metadata_admission.pyがPR・workflow・artifactのidentityをfail-closedで束縛する。
+        base_sha="$(git rev-parse "${GITHUB_SHA}^1")"
+        git fetch --no-tags origin "${PR_HEAD_SHA}"
+        while read -r run_id; do
+          candidate_dir="${EVIDENCE_ROOT}/trusted-metadata-${run_id}"
+          mkdir -p "${candidate_dir}"
+          if ! gh run download "${run_id}" --repo "${GITHUB_REPOSITORY}" --name kuc-trusted-metadata-attestation --dir "${candidate_dir}"; then
+            continue
+          fi
+          if python3 scripts/release/trusted_metadata_admission.py verify-publication \
+            --repo . --repository "${GITHUB_REPOSITORY}" --pr-number "${PR_NUMBER}" \
+            --base-sha "${base_sha}" --head-sha "${PR_HEAD_SHA}" \
+            --merge-sha "${GITHUB_SHA}" \
+            --attestation "${candidate_dir}/metadata-attestation.json"; then
+            echo "reuse=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+        done < <(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows/metadata-attestation-admission.yml/runs?event=pull_request_target&status=success&head_sha=${PR_HEAD_SHA}&per_page=100" --jq '.workflow_runs[].id')
+        echo "release evidence reuse unavailable; refusing post-merge test rerun." >&2
+        exit 1
+
+    - name: Public release boundary
+      if: steps.reusable_evidence.outputs.reuse == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: |
+        just VERSION="${{ steps.version.outputs.version }}" release-target-check
+        bash scripts/release/assert-crate-not-published.sh "${{ steps.version.outputs.version }}"
+
+    - name: Record release gate result
+      if: always()
+      env:
+        GATE_MANIFEST: ${{ runner.temp }}/kuc-release-gate-manifest.json
+        GATE_STATE: ${{ runner.temp }}/kuc-release-gate-state.json
+        GATE_RESULT: ${{ steps.reusable_evidence.outputs.reuse == 'true' && 'passed' || 'failed' }}
+      shell: bash
+      run: |
+        python3 scripts/release/verify-release-gate.py \
+          --manifest "${GATE_MANIFEST}" \
+          --expected-sha "${GITHUB_SHA}" \
+          --phase complete \
+          --state-input "${GATE_STATE}" \
+          --state-output "${GATE_STATE}" \
+          --result "${GATE_RESULT}"

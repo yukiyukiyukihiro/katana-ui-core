@@ -10,6 +10,51 @@ use std::sync::Arc;
 
 struct NeverResolve;
 
+#[derive(Default)]
+struct EmptyHistory(Vec<KucOrderedHistoryRequest>);
+
+impl KucOrderedHistoryPort for EmptyHistory {
+    fn resolve(
+        &mut self,
+        request: KucOrderedHistoryRequest,
+    ) -> Result<
+        Option<crate::egui::text_command_surface::KucOrderedHistoryResponse>,
+        KucOrderedHistoryPortError,
+    > {
+        self.0.push(request);
+        Ok(None)
+    }
+}
+
+#[test]
+fn empty_history_consumes_the_shortcut_once_without_editing() {
+    let mut surface = TextSurface::new(TextSurfaceProps::new(
+        TextArea::new("history"),
+        Vec::new(),
+        TextSurfaceViewport::new(0, 0, 320, 120),
+    ));
+    let before = surface.state().clone();
+    let mut port = EmptyHistory::default();
+    let mut deliveries = Vec::new();
+    let mut changed = false;
+    let root = Arc::new(());
+    let mut input = OrderedHistoryInput {
+        port: &mut port,
+        deliveries: &mut deliveries,
+        frame: 7,
+        selection_root: &root,
+        selection_visible: true,
+        changed: &mut changed,
+    };
+    for _ in 0..2 {
+        assert!(input.before(&mut surface, &history_key(), 3, &[]));
+    }
+    assert_eq!(port.0.len(), 1);
+    assert_eq!(deliveries, [KucOrderedHistoryDelivery::new(7, 3)]);
+    assert_eq!(surface.state(), &before);
+    assert!(!changed);
+}
+
 impl KucOrderedHistoryPort for NeverResolve {
     fn resolve(
         &mut self,

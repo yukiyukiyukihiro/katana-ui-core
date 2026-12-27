@@ -140,8 +140,9 @@ pub struct EguiTextCommandSurfaceOutput {
     pub(crate) diagnostics_list: Option<crate::egui::diagnostics_list::EguiDiagnosticsListOutput>,
     pub(crate) preview: Option<super::editor_viewport_render::EditorPreviewRootOutput>,
     pub(crate) navigation_submissions: Vec<super::navigation_projection::NavigationSubmission>,
-    pub(crate) accesskit_evidence: Vec<super::accesskit_evidence::AccessKitEvidence>,
-    pub(crate) accesskit_text_input_nodes: Vec<super::accesskit_projection::AccessKitTextInputNode>,
+    pub(crate) accesskit_evidence: Vec<crate::egui::accesskit_frame::AccessKitEvidence>,
+    pub(crate) accesskit_text_input_nodes:
+        Vec<crate::egui::accesskit_frame::projection::AccessKitTextInputNode>,
     artifact_order: Vec<EguiTextCommandSurfaceChild>,
 }
 
@@ -151,8 +152,9 @@ pub(super) struct RootChildOutputs {
     pub search: Option<EguiCommandChromeSearchOutput>,
     pub context_menu: Option<EguiContextMenuOutput>,
     pub source_address: Option<SourceAddressRootOutput>,
-    pub accesskit_evidence: Vec<super::accesskit_evidence::AccessKitEvidence>,
-    pub(crate) accesskit_text_input_nodes: Vec<super::accesskit_projection::AccessKitTextInputNode>,
+    pub accesskit_evidence: Vec<crate::egui::accesskit_frame::AccessKitEvidence>,
+    pub(crate) accesskit_text_input_nodes:
+        Vec<crate::egui::accesskit_frame::projection::AccessKitTextInputNode>,
     pub(super) ordered_artifacts: Vec<EguiTextCommandSurfaceChild>,
     pub status_bar: Option<crate::egui::status_bar::EguiStatusBarOutput>,
     pub diagnostics_list: Option<crate::egui::diagnostics_list::EguiDiagnosticsListOutput>,

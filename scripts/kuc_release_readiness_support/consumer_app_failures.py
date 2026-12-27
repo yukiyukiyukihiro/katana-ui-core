@@ -12,7 +12,6 @@ def consumer_app_failures(root: Path = ROOT) -> list[str]:
     fixtures = root / "examples/kuc-consumer-app/src/fixtures.rs"
     tests = root / "examples/kuc-consumer-app/src/tests.rs"
     main = root / "examples/kuc-consumer-app/src/main.rs"
-    src_dir = root / "examples/kuc-consumer-app/src"
     failures: list[str] = []
     for path in (justfile, cargo, lib, fixtures, tests, main):
         if not path.exists():
@@ -23,9 +22,7 @@ def consumer_app_failures(root: Path = ROOT) -> list[str]:
     root_source = root_cargo.read_text(encoding="utf-8")
     justfile_source = justfile.read_text(encoding="utf-8")
     cargo_source = cargo.read_text(encoding="utf-8")
-    combined = "\n".join(
-        read_module(path) for path in sorted(src_dir.glob("*.rs"))
-    )
+    combined = "\n".join(read_module(path, crate_root=True) for path in (lib, main))
     required_root_tokens = ('"examples/kuc-consumer-app"',)
     required_justfile_tokens = (
         "consumer-app-contract:",

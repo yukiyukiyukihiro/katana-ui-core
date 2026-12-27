@@ -115,6 +115,7 @@ else:
                         target.parent.mkdir(exist_ok=True)
                         shutil.copy2(source, target)
         for name, _ in CONFIGURATION_TESTS:
+            (self.repo / "scripts" / name).parent.mkdir(parents=True, exist_ok=True)
             workflow_reader = ""
             if b".github/workflows" in (ROOT / "scripts" / name).read_bytes():
                 workflow_reader = 'WORKFLOW_PATH = ".github/workflows"\n'

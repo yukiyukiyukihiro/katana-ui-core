@@ -39,17 +39,18 @@ impl EguiDiagnosticsListAdapter {
         for group in &snapshot.visible.groups {
             offset += group_height;
             for id in &group.item_ids {
-                if let Some(index) = snapshot
+                let Some(index) = snapshot
                     .visible
                     .visible_ids
                     .iter()
                     .position(|visible| visible == id)
-                {
-                    if id == target {
-                        return offset;
-                    }
-                    offset += heights.get(index).copied().unwrap_or_default();
+                else {
+                    continue;
+                };
+                if id == target {
+                    return offset;
                 }
+                offset += heights.get(index).copied().unwrap_or_default();
             }
         }
         offset

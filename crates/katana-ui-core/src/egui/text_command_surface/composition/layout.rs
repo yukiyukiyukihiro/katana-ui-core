@@ -148,3 +148,7 @@ fn row(root: egui::Rect, top: &mut f32, height: f32) -> egui::Rect {
     *top = rect.bottom();
     rect
 }
+
+#[cfg(test)]
+#[path = "layout_tests.rs"]
+mod tests;

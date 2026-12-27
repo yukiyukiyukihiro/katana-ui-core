@@ -18,7 +18,7 @@ KUC core に入れてよい依存と、外部変換層に逃がす依存を分�
 | `egui` | no | `katana-ui-core` の `egui` feature / Storybook | KUCの中立contractをegui input / outputへ接続する opt-in module に閉じる | `cargo tree -p katana-ui-core --features egui --locked` |
 | `cosmic-text` | no | `katana-ui-core` の `text-raster` feature | platform font、color emoji、grapheme shapingを opt-in module に閉じる | `cargo tree -p katana-ui-core --features text-raster --locked` |
 | `resvg` / `tiny-skia` | no | `katana-ui-core` の `svg-raster` feature | SVG iconを opt-in module からRGBA出力へ変換する | `cargo tree -p katana-ui-core --features svg-raster --locked` |
-| `image` | no | `katana-ui-core` の `storybook-artifacts` feature | private artifact出力に限定し、default featureでは有効化しない | `cargo tree -p katana-ui-core --features storybook-artifacts --locked` |
+| `image` | no | `raster-host` と `storybook-artifacts` | ホスト描画、公開計画の保存・再検証に使用。default には含めない | 各 feature 単独で `cargo tree -p katana-ui-core --locked -e normal --features <feature>` |
 | `minifb` | no | storybook only | Storybook visual snapshot の framebuffer window にだけ使う。UI framework adapter として扱わない | `cargo tree -p katana-ui-core-storybook --locked` |
 | `serde` | yes | yes | neutral DTO serialization に使う場合のみ core で許可 | `cargo tree -p katana-ui-core --locked` |
 | `thiserror` | yes | yes | neutral error type に使う場合のみ core で許可 | `cargo tree -p katana-ui-core --locked` |
@@ -31,6 +31,7 @@ KUC core に入れてよい依存と、外部変換層に逃がす依存を分�
 | `default` | no optional framework | core | framework なしで compile できる core surface | `just check` |
 | `text-raster` | no | `katana-ui-core` | `text_raster` module とその runtime dependency | `cargo check -p katana-ui-core --features text-raster --locked` |
 | `svg-raster` | no | `katana-ui-core` | `svg_raster` module とその runtime dependency | `cargo check -p katana-ui-core --features svg-raster --locked` |
+| `raster-host` | no | `katana-ui-core` | text と SVG のラスタ描画と画像処理。GUI ランタイムは含めない | `just raster-host-contract` |
 | `egui` | no | `katana-ui-core` | `egui` module と raster modules | `cargo check -p katana-ui-core --features egui --locked` |
 
 Core crate の `default` feature は framework-native feature を有効化してはならない。

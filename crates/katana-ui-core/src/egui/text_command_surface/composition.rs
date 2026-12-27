@@ -19,6 +19,35 @@ impl EguiTextCommandSurfaceAdapter {
         editor_viewport: Option<&mut super::EditorViewportProjectionLease>,
         ordered: Option<&mut dyn OrderedKeyboardInput>,
     ) -> Result<EguiTextCommandSurfaceOutput, EguiTextCommandSurfaceError> {
+        let mut output = self.render_children_in_frame(
+            ui,
+            surface,
+            style,
+            tab_strip,
+            status_bar,
+            diagnostics_list,
+            editor_viewport,
+            ordered,
+        )?;
+        let accesskit =
+            crate::egui::accesskit_frame::AccessKitEvidenceLedger::finish_frame(ui.ctx());
+        output.accesskit_evidence = accesskit.entries;
+        output.accesskit_text_input_nodes = accesskit.text_input_nodes;
+        Ok(output)
+    }
+
+    /* WHY: ルートから呼ぶ場合は、ダイアログやメニューの記録が揃ってから回収する。 */
+    pub(crate) fn render_children_in_frame(
+        &mut self,
+        ui: &mut egui::Ui,
+        surface: &mut EguiTextCommandSurface,
+        style: &TextCommandSurfaceStyle,
+        tab_strip: Option<&mut super::tab_strip_retained::TabStripRetainedState>,
+        status_bar: Option<&mut crate::molecule::StatusBar>,
+        diagnostics_list: Option<&mut crate::molecule::DiagnosticsList>,
+        editor_viewport: Option<&mut super::EditorViewportProjectionLease>,
+        ordered: Option<&mut dyn OrderedKeyboardInput>,
+    ) -> Result<EguiTextCommandSurfaceOutput, EguiTextCommandSurfaceError> {
         let mut frame = frame::CompositionFrame::begin(
             self,
             ui,

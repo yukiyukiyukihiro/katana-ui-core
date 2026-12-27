@@ -124,3 +124,18 @@ pub(in super::super) const fn tabs_update(
         state,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::tab_tone;
+    use katana_ui_core::widget::molecules::CloseableTabTone;
+
+    #[test]
+    fn tab_tone_preserves_all_named_visual_tones() {
+        assert_eq!(CloseableTabTone::Accent, tab_tone("accent"));
+        assert_eq!(CloseableTabTone::Warning, tab_tone("warning"));
+        assert_eq!(CloseableTabTone::Danger, tab_tone("danger"));
+        assert_eq!(CloseableTabTone::Muted, tab_tone("muted"));
+        assert_eq!(CloseableTabTone::Default, tab_tone("unrecognised"));
+    }
+}

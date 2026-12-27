@@ -109,7 +109,7 @@ pub(super) fn publish_dropdown_accessibility(
         item.item.disabled_model(),
         bounds,
         item.item.id().as_str(),
-        crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::DropdownItem,
+        crate::egui::accesskit_frame::AccessKitTargetClass::DropdownItem,
     );
 }
 

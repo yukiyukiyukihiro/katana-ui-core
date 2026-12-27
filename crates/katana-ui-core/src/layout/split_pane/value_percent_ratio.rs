@@ -57,11 +57,12 @@ impl SplitPane {
 
     #[must_use]
     pub fn value(mut self, value: impl Into<String>) -> Self {
-        let value = value.into();
-        if let Some(percent) = parse_ratio_percent(value.as_str()) {
-            self.ratio_percent = self.clamped(percent);
-        }
-        self.interaction.value = value;
+        self.interaction.value = value.into();
+        /* WHY: 無効な入力は編集用に残し、直前の有効な比率を維持する。 */
+        let Ok(percent) = parse_ratio_percent(&self.interaction.value) else {
+            return self;
+        };
+        self.ratio_percent = self.clamped(percent);
         self
     }
 

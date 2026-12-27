@@ -37,9 +37,14 @@ impl TabStripRetainedState {
                     y1: rect.max.y.into(),
                 });
             });
-            crate::egui::text_command_surface::accesskit_evidence::record_custom(
-                ui.ctx(), response.id, ui_rect(rect), text, true, path,
-                crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::TabStripControl,
+            crate::egui::accesskit_frame::AccessKitEvidenceLedger::record_custom(
+                ui.ctx(),
+                response.id,
+                ui_rect(rect),
+                text,
+                true,
+                path,
+                crate::egui::accesskit_frame::AccessKitTargetClass::TabStripControl,
             );
         }
         Ok(())

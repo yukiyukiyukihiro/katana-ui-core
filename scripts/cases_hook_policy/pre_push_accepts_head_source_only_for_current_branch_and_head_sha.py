@@ -25,6 +25,32 @@ class PrePushAcceptsHeadSourceOnlyForCurrentBranchAndHeadShaMethods:
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(marker.read_text(encoding="utf-8"), "--base\n")
 
+    def test_pre_push_accepts_migrated_origin_and_rejects_same_name_fork(self) -> None:
+        cases = (
+            ("https://github.com/yukiyukiyukihiro/katana-ui-core.git", False),
+            ("https://github.com/example/katana-ui-core.git", True),
+        )
+        for origin, expected_full in cases:
+            with self.subTest(origin=origin), tempfile.TemporaryDirectory() as tmp:
+                repo = Path(tmp) / "repo"
+                repo.mkdir()
+                env, marker, base = prepare_scoped_hook_repo(repo, "release/v0.7.1", origin)
+                write_text(repo / "src/product.rs", "pub fn changed() {}\n")
+                git("add", "src/product.rs", cwd=repo)
+                git("commit", "-m", "product change #191", cwd=repo)
+                head = git("rev-parse", "HEAD", cwd=repo).stdout.strip()
+                result = run(
+                    [str(repo / ".githooks" / "pre-push"), "origin"],
+                    cwd=repo,
+                    input_text=f"HEAD {head} refs/heads/release/v0.7.1 {base}\n",
+                    env={**env, "KUC_PUSH_CONFIRMED": "1", "FAKE_RECEIPT_MODE": "accepted"},
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                if expected_full:
+                    self.assertEqual(marker.read_text(encoding="utf-8"), "full:kuc-guardrails\n")
+                else:
+                    self.assertFalse(marker.exists())
+
     def test_pre_push_head_source_keeps_ref_sha_and_clean_tree_guards(self) -> None:
         cases = ("wrong-remote-ref", "wrong-local-sha", "dirty-tree")
         for case in cases:

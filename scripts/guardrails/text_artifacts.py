@@ -89,6 +89,10 @@ class TextArtifactsChecks:
             ]
 
         sources = tuple(sorted(storybook_root.glob("text_surface*.rs")))
+        sources += tuple(path for path in (
+            storybook_root / "artifact_io.rs",
+            storybook_root / "managed_files.rs",
+        ) if path.exists())
         source_by_path = {path: self.read(path) for path in sources}
         combined = "\n".join(source_by_path.values())
         required_runtime_tokens = (

@@ -1,4 +1,3 @@
-use super::super::super::accesskit_evidence::AccessKitTargetClass;
 use super::super::super::root::EguiTextCommandSurfaceRootOutput;
 use super::{
     KucAccessKitNodeObservation, KucBounds, KucCaretObservation, KucHitTestObservation,

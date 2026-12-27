@@ -1,7 +1,6 @@
 use minifb::{MouseButton, MouseMode, Window};
 use std::env;
 use std::fs::OpenOptions;
-use std::io::Write;
 use std::path::Path;
 
 use super::dedicated_dod_atom_progress_motion::{
@@ -10,6 +9,7 @@ use super::dedicated_dod_atom_progress_motion::{
 use super::render_context::ScenarioContext;
 use super::runtime::StorybookMouseTraceRuntimeReport;
 use super::window_interaction::StorybookWindowState;
+mod writer;
 
 const TRACE_PATH_ENV: &str = "KUC_STORYBOOK_MOUSE_TRACE";
 const REPORT_POINTER_X: f32 = 12.25;
@@ -60,44 +60,24 @@ fn record_to_optional_path(
     let mouse_pos = window.mouse_pos();
     let (width, height) = window.size();
     let left_down = window.left_down();
-    let Ok(mut file) = OpenOptions::new()
+    let result = OpenOptions::new()
         .create(true)
         .append(true)
-        .open(Path::new(&path))
-    else {
-        return;
-    };
-    let (x, y) = format_mouse_position(mouse_pos);
-    let screen_state = &state.screen_state;
-    let text_selection_active =
-        state.text_selection_start.is_some() && state.text_selection_end.is_some();
-    let checkbox_hovered_index = format_optional_index(screen_state.checkbox_hovered_index());
-    let progress_segment = progress_segment_snapshot(state, screen_state);
-    let (progress_segment_x, progress_segment_width) = format_progress_segment(progress_segment);
-    let _ = writeln!(
-        file,
-        "{{\"frame\":{frame_index},\"page\":\"{}\",\"preset_index\":{},\"x\":{},\"y\":{},\"left_down\":{left_down},\"width\":{width},\"height\":{height},\"action_count\":{},\"settings_revision\":{},\"last_action\":\"{}\",\"last_event\":\"{}\",\"state_label\":\"{}\",\"last_setting\":\"{}\",\"last_setting_value\":\"{}\",\"text_selection_active\":{},\"clipboard_text_len\":{},\"progress_percent\":{},\"progress_segment_x\":{},\"progress_segment_width\":{},\"checkbox_0_checked\":{},\"checkbox_1_checked\":{},\"checkbox_focused_index\":{},\"checkbox_hovered_index\":{}}}",
-        escape_json(state.selected_page),
-        state.preset_index,
-        x,
-        y,
-        screen_state.action_count,
-        screen_state.settings_revision,
-        escape_json(screen_state.last_action),
-        escape_json(screen_state.last_event),
-        escape_json(screen_state.state_label),
-        escape_json(screen_state.last_setting),
-        escape_json(screen_state.last_setting_value),
-        text_selection_active,
-        state.clipboard_text.chars().count(),
-        screen_state.progress_percent(),
-        progress_segment_x,
-        progress_segment_width,
-        screen_state.is_checkbox_checked_at(0),
-        screen_state.is_checkbox_checked_at(1),
-        screen_state.checkbox_focused_index(),
-        checkbox_hovered_index,
-    );
+        .open(Path::new(path))
+        .and_then(|mut file| {
+            writer::append_trace_line(
+                &mut file,
+                state,
+                frame_index,
+                mouse_pos,
+                width,
+                height,
+                left_down,
+            )
+        });
+    if let Err(error) = result {
+        eprintln!("failed to record mouse trace at {path}: {error}");
+    }
 }
 
 fn progress_segment_snapshot(

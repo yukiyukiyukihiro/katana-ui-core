@@ -1,4 +1,5 @@
 from __future__ import annotations
+from ci.workflow_source import workflow_source
 import json
 import os
 from pathlib import Path
@@ -85,7 +86,7 @@ class GithubHostedCleanupRemovesOnlyFixtureTargetMethods:
                 )
                 with self.subTest(draft=draft):
                     self.assertEqual(result.returncode, expected, result.stderr)
-        source = RELEASE_PREFLIGHT.read_text()
+        source = workflow_source(RELEASE_PREFLIGHT)
         self.assertIn("types: [opened, synchronize, reopened, ready_for_review]", source)
         self.assertLess(source.index("run: python3 scripts/release/assert-full-gate-admission.py"), source.index("- name: Install Rust"))
         self.assertNotIn("if:", source[source.index("- name: Admit final candidate"):source.index("- name: Install Rust")])

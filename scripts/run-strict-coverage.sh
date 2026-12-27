@@ -176,7 +176,8 @@ run_coverage_report "lcov" \
   --ignore-filename-regex '(^|/)(tests/|[^/]+_tests/|tests\.rs$|[^/]+_tests\.rs$)'
 write_coverage_profile_state "${pending_profile_signature}"
 coverage_transaction_active=0
-if python3 scripts/assert-strict-coverage-lcov.py "${coverage_lcov_path}"; then
+if python3 scripts/assert-strict-coverage-lcov.py "${coverage_lcov_path}" &&
+   python3 scripts/diagnostics_coverage/check.py "${coverage_lcov_path}"; then
   write_coverage_strict_state "passed:${pending_profile_signature}"
 else
   write_coverage_strict_state "failed:${pending_profile_signature}"

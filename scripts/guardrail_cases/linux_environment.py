@@ -1,3 +1,4 @@
+from ci.workflow_source import workflow_source
 import os
 import subprocess
 import tempfile
@@ -42,9 +43,7 @@ class LinuxEnvironmentTest(unittest.TestCase):
             ),
         ):
             with self.subTest(workflow=workflow_name):
-                source = (root / ".github/workflows" / workflow_name).read_text(
-                    encoding="utf-8"
-                )
+                source = workflow_source((root / ".github/workflows" / workflow_name))
                 installer = (
                     "bash recovery-tools/scripts/ci/install-headless-display.sh"
                     if workflow_name == "release.yml"

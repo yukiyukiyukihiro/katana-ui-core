@@ -1,8 +1,8 @@
+use crate::egui::accesskit_frame::{AccessKitEvidence, AccessKitTargetClass};
 use crate::egui::command_chrome::{
     EguiCommandChromeActionFrame, EguiCommandChromeFrameRecord, EguiCommandChromeSearchFrameRecord,
 };
 use crate::egui::context_menu::EguiContextMenuFrameRecord;
-use crate::egui::text_command_surface::accesskit_evidence::{AccessKitEvidence, AccessKitTargetClass};
 
 use super::interaction_locator_types::{KucInteractionActionClass, LocatorTarget};
 use super::interaction_locator_utils::evidence_for;

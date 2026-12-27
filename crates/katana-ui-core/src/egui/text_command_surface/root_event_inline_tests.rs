@@ -69,3 +69,31 @@ mod dispatch_validation {
 mod retained_lifecycle_fixture;
 #[path = "root_event_inline_tests/retained_lifecycle_presentation.rs"]
 mod retained_lifecycle_presentation;
+
+#[test]
+#[cfg(feature = "storybook-artifacts")]
+fn diagnostics_scope_requires_exactly_one_event_before_forwarding() {
+    let list = crate::molecule::DiagnosticsList::new("Scope").scope("chosen", "Chosen", "Chosen");
+    let event = || DiagnosticsListEvent::ScopeSelected {
+        scope_key: list.selected_scope().unwrap().clone(),
+    };
+    for (events, expected) in [
+        (None, None),
+        (Some(vec![]), None),
+        (Some(vec![event()]), Some("chosen")),
+        (Some(vec![event(), event()]), None),
+    ] {
+        let batch = EguiTextCommandSurfaceRootEventBatch::new(
+            RootEventPayload {
+                diagnostics_list: events,
+                ..RootEventPayload::empty()
+            },
+            String::from("scope-batch"),
+        );
+        assert_eq!(batch.selected_diagnostics_scope().as_deref(), expected);
+        let transport = batch.transport.borrow_mut().take();
+        assert!(transport.is_some());
+        assert_eq!(batch.selected_diagnostics_scope(), None);
+        assert!(batch.transport.borrow_mut().take().is_none());
+    }
+}

@@ -17,14 +17,26 @@ impl TabStripRetainedState {
             self.schedule_popup_batch(ui, group, names, swatches)?;
             ui.ctx().request_repaint();
         } else if (on_change || !swatch_activated) && !names.is_empty() {
-            if on_change {
-                self.schedule_popup_rename_changes(ui, group, names)?;
-                ui.ctx().request_repaint();
-            } else {
-                for name in names {
-                    self.forward_rename_route(&format!("{path}-popup-rename"), name)?;
-                }
-            }
+            self.dispatch_popup_renames(ui, group, path, names, on_change)?;
+        }
+        Ok(())
+    }
+
+    fn dispatch_popup_renames(
+        &mut self,
+        ui: &egui::Ui,
+        group: &TabStripGroupDescriptor,
+        path: &str,
+        names: Vec<TabStripText>,
+        on_change: bool,
+    ) -> Result<(), TabStripRetainedError> {
+        if on_change {
+            self.schedule_popup_rename_changes(ui, group, names)?;
+            ui.ctx().request_repaint();
+            return Ok(());
+        }
+        for name in names {
+            self.forward_rename_route(&format!("{path}-popup-rename"), name)?;
         }
         Ok(())
     }

@@ -1,0 +1,79 @@
+name: Combine passing verification results
+description: Combine passing verification results for the checked-out candidate
+runs:
+  using: composite
+  steps:
+    - name: Download current-attempt split gate evidence
+      if: success()
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        pattern: kuc-release-check-*-evidence-attempt-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/kuc-split-gate-evidence
+        merge-multiple: false
+
+    - name: Download current-attempt release gate state
+      if: success()
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: kuc-release-gate-state-attempt-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/kuc-release-gate-state
+
+    - name: Install Rust for final evidence merge
+      if: success()
+      uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      with:
+        toolchain: stable
+
+    - name: Install just for final evidence merge
+      if: success()
+      uses: taiki-e/install-action@eab514b2fc3c724850719e922b511e378a80343b # just
+
+    - name: Merge source-bound release evidence
+      id: merge_release_evidence
+      if: success()
+      env:
+        EVIDENCE: ${{ runner.temp }}/kuc-release-check-evidence/release-evidence.json
+      shell: bash
+      run: |
+        set -euo pipefail
+        coverage="$(find "${RUNNER_TEMP}/kuc-split-gate-evidence" -path '*/coverage.json' -type f -print -quit)"
+        noncoverage="$(find "${RUNNER_TEMP}/kuc-split-gate-evidence" -path '*/noncoverage.json' -type f -print -quit)"
+        test -n "${coverage}"
+        test -n "${noncoverage}"
+        python3 scripts/release/split_gate_evidence.py merge \
+          --coverage "${coverage}" \
+          --noncoverage "${noncoverage}" \
+          --repository "${GITHUB_REPOSITORY}" \
+          --source-sha "${{ github.event.pull_request.head.sha }}" \
+          --tested-sha "${GITHUB_SHA}" \
+          --run-id "${GITHUB_RUN_ID}" \
+          --run-attempt "${GITHUB_RUN_ATTEMPT}" \
+          --version "${VERSION}" \
+          --coverage-result "${COVERAGE_RESULT}" \
+          --noncoverage-result "${NONCOVERAGE_RESULT}" \
+          --output "${EVIDENCE}"
+
+    - name: Record final release gate result
+      id: record_final_release_gate
+      if: steps.merge_release_evidence.outcome == 'success'
+      env:
+        GATE_MANIFEST: ${{ runner.temp }}/kuc-release-gate-state/kuc-release-gate-manifest.json
+        GATE_STATE: ${{ runner.temp }}/kuc-release-gate-state/kuc-release-gate-state.json
+      shell: bash
+      run: |
+        python3 scripts/release/verify-release-gate.py \
+          --manifest "${GATE_MANIFEST}" \
+          --expected-sha "${GITHUB_SHA}" \
+          --phase complete \
+          --state-input "${GATE_STATE}" \
+          --state-output "${GATE_STATE}" \
+          --result passed
+
+    - name: Upload reusable release-check evidence
+      if: steps.merge_release_evidence.outcome == 'success' && steps.record_final_release_gate.outcome == 'success'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: kuc-release-check-evidence
+        path: ${{ runner.temp }}/kuc-release-check-evidence/release-evidence.json
+        if-no-files-found: error
+        archive: true

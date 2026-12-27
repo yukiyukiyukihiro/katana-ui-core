@@ -31,10 +31,7 @@ fn actual_accesskit_tree_exposes_surface_text_gutter_and_context() {
     let Some(render_result) = render_result else {
         return;
     };
-    assert!(render_result.is_ok());
-    let Ok(rendered) = render_result else {
-        return;
-    };
+    let rendered = render_result.expect("AccessKit text surface frame succeeds");
     let expected_surface_bounds = rendered.record.frame.surface_bounds;
     let Some(update) = full_output.platform_output.accesskit_update else {
         panic!("the enabled egui context did not emit an AccessKit tree update");

@@ -28,21 +28,21 @@ pub(super) fn publish_accessibility(
             node.set_disabled();
         }
     });
-    crate::egui::text_command_surface::accesskit_evidence::record_custom(
+    crate::egui::accesskit_frame::AccessKitEvidenceLedger::record_custom(
         ui.ctx(),
         id,
         StatusBarPaint::ui_rect(rect),
         label,
         !interactive || !ui.is_enabled(),
         identity,
-        crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::StatusBarSegment,
+        crate::egui::accesskit_frame::AccessKitTargetClass::StatusBarSegment,
     );
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::egui::text_command_surface::accesskit_evidence;
+    use crate::egui::accesskit_frame;
 
     #[test]
     fn passive_label_changes_bind_the_actual_ax_text_without_exposing_an_action() {
@@ -52,12 +52,14 @@ mod tests {
         for label in ["Status A", "Status B"] {
             let mut evidence = None;
             let mut output = context.run_ui(egui::RawInput::default(), |ui| {
-                accesskit_evidence::begin_frame(ui.ctx());
+                accesskit_frame::AccessKitEvidenceLedger::begin_frame(ui.ctx());
                 let id = egui::Id::unique("status-message-contract");
                 let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(100.0, 20.0));
                 let _ = ui.interact(rect, id, egui::Sense::hover());
                 publish_accessibility(ui, id, rect, label, "message", false);
-                evidence = Some(accesskit_evidence::finish_frame(ui.ctx()));
+                evidence = Some(accesskit_frame::AccessKitEvidenceLedger::finish_frame(
+                    ui.ctx(),
+                ));
             });
             output.textures_delta.clear();
             let evidence = evidence.expect("frame evidence");
@@ -68,7 +70,10 @@ mod tests {
                 evidence.entries[0].disabled,
                 "passive text cannot issue a locator action"
             );
-            hashes.push(accesskit_evidence::snapshot_hash(&evidence.entries).expect("hash"));
+            hashes.push(
+                accesskit_frame::AccessKitEvidenceLedger::snapshot_hash(&evidence.entries)
+                    .expect("hash"),
+            );
             let update = output.platform_output.accesskit_update.expect("AX update");
             let node = update
                 .nodes

@@ -49,19 +49,23 @@ pub(super) fn query_key_events(
     let input_events = ui.input(|input| input.events.clone());
     let mut routed_events = Vec::new();
     for event in input_events {
-        if let egui::Event::Key {
+        let egui::Event::Key {
             key,
             pressed: true,
             modifiers,
             ..
         } = event
-        {
-            if query_focused {
-                routed_events.extend(route_pressed_key(strip, key, modifiers));
-            } else if is_plain_enter(key, modifiers) {
-                routed_events.extend(navigate(strip, modifiers.shift));
-            }
-        }
+        else {
+            continue;
+        };
+        let events = if query_focused {
+            route_pressed_key(strip, key, modifiers)
+        } else if is_plain_enter(key, modifiers) {
+            navigate(strip, modifiers.shift)
+        } else {
+            Vec::new()
+        };
+        routed_events.extend(events);
     }
     routed_events
 }

@@ -54,8 +54,7 @@ fn render(
 
 fn has_global_action(frame: &EguiTextCommandSurfaceRootOutput) -> bool {
     frame.accesskit_evidence.iter().any(|entry| {
-        entry.target_class
-            == crate::egui::text_command_surface::accesskit_evidence::AccessKitTargetClass::GlobalAction
+        entry.target_class == crate::egui::accesskit_frame::AccessKitTargetClass::GlobalAction
     })
 }
 

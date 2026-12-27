@@ -4,6 +4,8 @@ use super::{
     print_runtime_regression, run_headless_interaction_audit, run_headless_scenario,
 };
 
+const DECIMAL_RADIX: u32 = 10;
+
 pub(super) fn main() -> ExitCode {
     let args: Vec<String> = env::args().collect();
     exit_code(run(&args))
@@ -150,7 +152,7 @@ pub(super) fn open_modal_window_with(
 ) -> Result<(), String> {
     let frames = args
         .get(2)
-        .and_then(|value| value.parse::<usize>().ok())
+        .and_then(|value| parse_frame_count(value))
         .unwrap_or(DEFAULT_WINDOW_FRAMES);
     let report = opener(frames)
         .map_err(|error| format!("failed to open storybook modal window: {error}"))?;
@@ -159,4 +161,12 @@ pub(super) fn open_modal_window_with(
         report.summary()
     );
     Ok(())
+}
+
+fn parse_frame_count(value: &str) -> Option<usize> {
+    value.chars().try_fold(0_usize, |total, character| {
+        total
+            .checked_mul(DECIMAL_RADIX as usize)?
+            .checked_add(character.to_digit(DECIMAL_RADIX)? as usize)
+    })
 }

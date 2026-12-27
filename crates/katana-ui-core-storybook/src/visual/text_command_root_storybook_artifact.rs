@@ -31,22 +31,11 @@ pub(super) fn write_artifact(output_dir: &Path) -> Result<(), FullRootArtifactEr
 mod tests {
     use super::*;
     use std::io::Write;
-    use std::path::PathBuf;
-    use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
     fn write_artifact_rejects_file_path_output_root() -> Result<(), FullRootArtifactError> {
-        let mut path = std::env::temp_dir();
-        path.push(format!(
-            "kuc-text-command-root-artifact-file-{:.0}",
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_nanos() as f64
-        ));
-        let mut marker = PathBuf::from(&path);
-        std::fs::create_dir_all(&path).map_err(FullRootArtifactError::Io)?;
-        marker.push("output-marker");
+        let root = crate::test_temp::TestTempDir::new("kuc-text-command-root-artifact-file-");
+        let marker = root.join("output-marker");
         std::fs::File::create(&marker)
             .map_err(FullRootArtifactError::Io)?
             .write_all(b"marker")
@@ -59,14 +48,7 @@ mod tests {
 
     #[test]
     fn write_artifact_reports_adapter_output_failure() -> Result<(), FullRootArtifactError> {
-        let mut path = std::env::temp_dir();
-        path.push(format!(
-            "kuc-text-command-root-artifact-blocked-{:.0}",
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_nanos() as f64
-        ));
+        let path = crate::test_temp::TestTempDir::new("kuc-text-command-root-artifact-blocked-");
         std::fs::create_dir_all(path.join("frame-000.png")).map_err(FullRootArtifactError::Io)?;
         assert!(matches!(
             write_artifact(&path),

@@ -14,12 +14,26 @@ pub(super) fn interaction_with_ratio(percent: u8) -> UiInteractionState {
     }
 }
 
-pub(super) fn parse_ratio_percent(value: &str) -> Option<u8> {
-    let ratio = value.parse::<f32>().ok()?;
+pub(super) fn parse_ratio_percent(value: &str) -> Result<u8, std::num::ParseFloatError> {
+    let ratio = value.parse::<f32>()?;
     let percent = if ratio <= WHOLE_RATIO {
         ratio * PERCENT_SCALE
     } else {
         ratio
     };
-    Some(percent.round().clamp(0.0, PERCENT_SCALE) as u8)
+    Ok(percent.round().clamp(0.0, PERCENT_SCALE) as u8)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_ratio_percent;
+
+    #[test]
+    fn signed_and_exponential_values_keep_the_ratio_and_percent_conventions() {
+        assert_eq!(parse_ratio_percent("+5e-1"), Ok(50));
+        assert_eq!(parse_ratio_percent("-1"), Ok(0));
+        assert_eq!(parse_ratio_percent("5.5e1"), Ok(55));
+        assert!(parse_ratio_percent("").is_err());
+        assert!(parse_ratio_percent(".").is_err());
+    }
 }

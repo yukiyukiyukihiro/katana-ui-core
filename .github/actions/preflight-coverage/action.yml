@@ -1,0 +1,88 @@
+name: Measure strict Linux coverage
+description: Measure strict Linux coverage for the checked-out candidate
+runs:
+  using: composite
+  steps:
+    - name: Admit final candidate to full verification
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: python3 scripts/release/assert-full-gate-admission.py
+
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      with:
+        toolchain: stable
+        components: clippy, rustfmt
+
+    # 計測は専用ボリュームを使うため、ホストの target を復元して空き容量を消費しない。
+    - name: Install just
+      uses: taiki-e/install-action@eab514b2fc3c724850719e922b511e378a80343b # just
+
+    - name: Install ast-lint
+      shell: bash
+      run: just ast-lint-install
+
+    - name: Install cargo-llvm-cov
+      uses: taiki-e/install-action@25b140e6695dfb697fa2c3fd8e6ac3e727abcb89 # cargo-llvm-cov
+
+    - name: Install headless display and ffmpeg
+      shell: bash
+      run: bash scripts/ci/install-headless-display.sh --with-ffmpeg
+
+    - name: Resolve version
+      id: version
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        HEAD_REF: ${{ github.head_ref }}
+      run: bash scripts/release/resolve-release-version.sh "$EVENT_NAME" "" "$HEAD_REF"
+
+    - name: Reclaim regenerable runner storage
+      shell: bash
+      run: bash scripts/ci/reclaim-coverage-runner-storage.sh "${GITHUB_WORKSPACE}"
+
+    - name: Strict coverage check
+      id: release_check
+      env:
+        KUC_COVERAGE_EPHEMERAL_CLEANUP: "1"
+        KUC_COVERAGE_LOG_DIR: ${{ runner.temp }}/kuc-coverage-test-logs
+        COVERAGE_TEST_THREADS: "2"
+      shell: bash
+      run: just VERSION="${{ steps.version.outputs.version }}" coverage
+
+    - name: Upload failed coverage test logs
+      if: failure() && steps.release_check.outcome == 'failure'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: kuc-coverage-test-logs-${{ github.run_id }}
+        path: ${{ runner.temp }}/kuc-coverage-test-logs
+        if-no-files-found: warn
+        retention-days: 7
+        archive: true
+
+    - name: Write coverage gate evidence
+      if: steps.release_check.outcome == 'success' && startsWith(github.head_ref, 'release/v')
+      env:
+        EVIDENCE: ${{ runner.temp }}/kuc-release-check-coverage-evidence/coverage.json
+        KUC_COVERAGE_IMAGE: katana-ui-core-coverage:rust-1.97.1-cli-0.9.4
+      shell: bash
+      run: |
+        python3 scripts/release/split_gate_evidence.py write \
+          --gate coverage \
+          --output "${EVIDENCE}" \
+          --repository "${GITHUB_REPOSITORY}" \
+          --source-sha "${{ github.event.pull_request.head.sha }}" \
+          --tested-sha "${GITHUB_SHA}" \
+          --run-id "${GITHUB_RUN_ID}" \
+          --run-attempt "${GITHUB_RUN_ATTEMPT}" \
+          --version "${{ steps.version.outputs.version }}"
+
+    - name: Upload coverage gate evidence
+      if: steps.release_check.outcome == 'success' && startsWith(github.head_ref, 'release/v')
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: kuc-release-check-coverage-evidence-attempt-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/kuc-release-check-coverage-evidence/coverage.json
+        if-no-files-found: error
+        archive: true

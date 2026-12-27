@@ -69,11 +69,7 @@ pub(super) fn antialias_pixels_for_centered_draw(
     antialias_pixel_count(&canvas)
 }
 
-pub(super) fn antialias_pixel_count_for_colors(
-    canvas: &Canvas,
-    background: u32,
-    text: u32,
-) -> usize {
+pub(super) fn antialias_pixel_count_for_colors(canvas: &Canvas, background: u32, text: u32) -> usize {
     canvas
         .pixels()
         .iter()
@@ -128,14 +124,18 @@ pub(super) fn scale_nearest(canvas: &Canvas, scale: usize) -> Canvas {
     for y in 0..canvas.height() {
         for x in 0..canvas.width() {
             let color = canvas.pixels()[y * canvas.width() + x];
-            for offset_y in 0..scale {
-                for offset_x in 0..scale {
-                    output.set(x * scale + offset_x, y * scale + offset_y, color);
-                }
-            }
+            fill_sample(&mut output, x * scale, y * scale, scale, color);
         }
     }
     output
+}
+
+fn fill_sample(output: &mut Canvas, x: usize, y: usize, scale: usize, color: u32) {
+    for offset_y in 0..scale {
+        for offset_x in 0..scale {
+            output.set(x + offset_x, y + offset_y, color);
+        }
+    }
 }
 
 fn antialias_pixel_count(canvas: &Canvas) -> usize {

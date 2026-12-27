@@ -27,7 +27,7 @@ use katana_ui_core::widget::molecules::{
     GridViewport, ModalOverlay, SearchBox, SelectBox,
 };
 
-use kuc_consumer_app::{ConsumerApp, root_kind};
+use kuc_consumer_app::ConsumerApp;
 
 use std::collections::BTreeSet;
 

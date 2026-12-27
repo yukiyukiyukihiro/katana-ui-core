@@ -107,11 +107,12 @@ fn mismatched_bound_evidence_is_ignored_after_an_actual_surface_frame() {
     let batch = super::super::super::root_event::build_event_batch(&mut output, None, Vec::new())
         .expect("root event batch");
     let event_context = batch.current_context();
-    let mismatched = crate::egui::text_command_surface::accesskit_evidence::bind_frame(
-        actual_evidence,
-        "other-root",
-        &event_context,
-    );
+    let mismatched =
+        crate::egui::text_command_surface::accesskit_evidence::BoundAccessKitEvidence::bind_frame(
+            actual_evidence,
+            "other-root",
+            &event_context,
+        );
 
     let locator = super::super::KucInteractionLocator::from_output(
         "root",

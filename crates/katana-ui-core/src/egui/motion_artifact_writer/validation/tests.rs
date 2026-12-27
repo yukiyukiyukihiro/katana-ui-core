@@ -79,8 +79,7 @@ fn validate_settings_rejects_invalid_values() {
 
 #[test]
 fn validates_full_provenance_roundtrip() {
-    let root = std::env::temp_dir().join("kuc-motion-validation");
-    std::fs::create_dir_all(&root).expect("temp directory should create");
+    let root = super::super::test_temp::TestTempDir::new("kuc-motion-validation-");
     let record = receipt(
         &root,
         "frame-000",
@@ -106,8 +105,7 @@ fn validates_full_provenance_roundtrip() {
 
 #[test]
 fn validates_provenance_rejects_mismatch_and_non_object() {
-    let temp = std::env::temp_dir().join("kuc-motion-validation-invalid");
-    std::fs::create_dir_all(&temp).expect("temp directory should create");
+    let temp = super::super::test_temp::TestTempDir::new("kuc-motion-validation-invalid-");
     let record = receipt(
         &temp,
         "frame-000",
