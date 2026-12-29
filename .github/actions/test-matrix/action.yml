@@ -25,7 +25,7 @@ runs:
 
     - name: Install cargo-llvm-cov
       if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'ubuntu-24.04'
-      uses: taiki-e/install-action@dd6a4e8c5a973dd00c4f8f778734cdb021383565 # cargo-llvm-cov
+      uses: taiki-e/install-action@060e1ca5efb86145f8fb4674e9806917e262b5a8 # cargo-llvm-cov
 
     - name: Install headless display
       if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'ubuntu-24.04'
@@ -49,7 +49,7 @@ runs:
 
     - name: Install just
       if: steps.reuse.outputs.reuse != 'true' && inputs.platform != 'windows-latest'
-      uses: taiki-e/install-action@eaf2f5d8c222536e2dcd3c9c17a3c4e65f09380b # just
+      uses: taiki-e/install-action@5f88fe32813889fdab9521b7750a617ff49416db # just
 
     - name: Install just on Windows
       if: steps.reuse.outputs.reuse != 'true' && inputs.platform == 'windows-latest'
