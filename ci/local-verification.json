@@ -1,11 +1,11 @@
 {
-  "actual_head_sha": "59ebd4c5256de3e53d2498f18464f52af5801a8f",
+  "actual_head_sha": "3cbd34221649ba962d4cedc9df923df98c40ebd9",
   "apple_silicon": {
-    "base": "4ecbe13a54b09c34fdb52e336025a8a56d805038",
-    "branch": "release/v0.9.2",
+    "base": "65b81ac99fa21f40f64b4a5e23c9e3f779cdc4a8",
+    "branch": "release/v0.9.3",
     "candidate": null,
-    "environment": "27d1192ff33f5bf2e70bbc44834557e28e1188923f8282dd3f12b31e0a8754e3",
-    "inputs": "f50ede95f60c394a7594d26e8dcc92f40d780d6936f82f1d053dbbc900dcb01a",
+    "environment": "5bc59f284a1cfb03c0cbae18f9427e4bba9af90b213e17c54f0da36844c1ee4a",
+    "inputs": "9710ce1347f633f6a1219f82af332fe27e04e7bc692dbf028282056de9597f64",
     "machine": {
       "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
       "execution": "17174d6b93dc67c2503f388a48d4ac982f3b6da265818476a032b6d4f2c4ba46",
@@ -14,8 +14,8 @@
     },
     "schema": 1
   },
-  "configuration_digest": "b6a87e086858087f846dd687579f4b24354c7007bf442cc7048aa433f9832a6d",
-  "created_at": "2026-12-27T16:43:00Z",
+  "configuration_digest": "6640bc310f6a73e8ddcf9fa02a4709b93de2502717e267bccdca624f0572b091",
+  "created_at": "2026-12-29T13:32:23Z",
   "documentation_digest": "f3b7c92caa1b3c2e410c3fb9d9002220d30b34061fafdb435644c46e7c14d18c",
   "documentation_results": [
     {
@@ -24,9 +24,9 @@
         "scripts/assert-kuc-guardrails.py"
       ],
       "exit_code": 0,
-      "finished_at": "2026-12-27T16:42:57Z",
+      "finished_at": "2026-12-29T13:32:20Z",
       "name": "documentation-guardrails",
-      "started_at": "2026-12-27T16:42:40Z"
+      "started_at": "2026-12-29T13:32:03Z"
     },
     {
       "command": [
@@ -34,9 +34,9 @@
         "scripts/assert-kuc-release-readiness.py"
       ],
       "exit_code": 0,
-      "finished_at": "2026-12-27T16:42:58Z",
+      "finished_at": "2026-12-29T13:32:20Z",
       "name": "release-readiness",
-      "started_at": "2026-12-27T16:42:57Z"
+      "started_at": "2026-12-29T13:32:20Z"
     },
     {
       "command": [
@@ -44,9 +44,9 @@
         "scripts/assert-root-plan-task-drift.py"
       ],
       "exit_code": 0,
-      "finished_at": "2026-12-27T16:42:58Z",
+      "finished_at": "2026-12-29T13:32:20Z",
       "name": "root-plan-task-drift",
-      "started_at": "2026-12-27T16:42:58Z"
+      "started_at": "2026-12-29T13:32:20Z"
     }
   ],
   "documentation_targets": [
@@ -54,10 +54,10 @@
     "release-readiness",
     "root-plan-task-drift"
   ],
-  "environment_digest": "27d1192ff33f5bf2e70bbc44834557e28e1188923f8282dd3f12b31e0a8754e3",
-  "input_digest": "4f35d95ce52702492179907e51e708ca0d93f4a585dfcc445cebc330980db91b",
-  "input_digest_after": "4f35d95ce52702492179907e51e708ca0d93f4a585dfcc445cebc330980db91b",
-  "input_digest_before": "4f35d95ce52702492179907e51e708ca0d93f4a585dfcc445cebc330980db91b",
+  "environment_digest": "5bc59f284a1cfb03c0cbae18f9427e4bba9af90b213e17c54f0da36844c1ee4a",
+  "input_digest": "8fb3cc7bab6fd796f88744e38f365fe2950718d9b7481b5d6339b2831e8c120c",
+  "input_digest_after": "8fb3cc7bab6fd796f88744e38f365fe2950718d9b7481b5d6339b2831e8c120c",
+  "input_digest_before": "8fb3cc7bab6fd796f88744e38f365fe2950718d9b7481b5d6339b2831e8c120c",
   "local_context": {
     "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
     "cargo_configuration": [],
@@ -100,8 +100,8 @@
         "sha256": "217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8"
       },
       "just": {
-        "path": "/Users/hiroyuki_furuno/works/private/tmp/serial-20261226-01a2b0d4/ku-tools/just",
-        "sha256": "6eff20855a9dc31f4a702ca125805303cc6ddb700d3f4854f6e2c34340d0f212"
+        "path": "/Users/hiroyuki_furuno/works/private/scripts/rust_auto_cleanup.py",
+        "sha256": "8e698d7b9a888aebb3456b0f3a928e48c7bf6b3530d3e0a322a5cebeb1bf5016"
       },
       "rtk": {
         "path": "/Users/hiroyuki_furuno/works/private/scripts/rtk-entrypoint.zsh",
@@ -122,12 +122,12 @@
         "local-verification-pipeline"
       ],
       "exit_code": 0,
-      "finished_at": "2026-12-27T16:42:40Z",
+      "finished_at": "2026-12-29T13:32:03Z",
       "name": "local-verification-pipeline",
-      "started_at": "2026-12-27T16:31:10Z"
+      "started_at": "2026-12-29T13:11:58Z"
     }
   ],
-  "product_digest": "27c9c9816da73c33095e5c5ef19f413364bb3cd4f534f1f4db26c4b6d6b3a393",
+  "product_digest": "9b7fb1802e4d481be822b5ab6c222fc4db610c9707b3bbc404ee86cfb5c1f2d5",
   "schema_version": 4,
   "tracked_input_manifest": {
     ".agent/skills/impl-release/SKILL.md": "87b84f85122ee9ce1ecb6ae7e720e97573652e7fef222c4871d64249dac29b41",
@@ -168,26 +168,26 @@
     ".githooks/commit-msg": "1ca63c293408da9572f7d56d06ab94121a294dfa5460fef00645050cdd22f928",
     ".githooks/pre-commit": "32618231bb8e6308768c532d501e1666800d39418bfc6e8f16936c5c8d3e5ce8",
     ".githooks/pre-push": "9d2bb5408f4e9d3769d8b25572300bc75f90f709c50adec81672377a08c6818f",
-    ".github/actions/evidence-merge/action.yml": "b3daaf692d6dbe1551a8a07dadc3239eb14bd7b76048ea3935bae07202f8521a",
+    ".github/actions/evidence-merge/action.yml": "e16e871b940bfa239d2056cbc8885ca7bbd697876192776cdf49b94263b677fb",
     ".github/actions/native-candidate/action.yml": "0413747a780272972df47720900d6d5d0bbd3d22247e836fc4118cf8d7ec9304",
-    ".github/actions/preflight-coverage/action.yml": "74266bd870a576422c8ded850eeac64363752598c3c29bc1fec3ff853bfea688",
-    ".github/actions/preflight-product/action.yml": "10ebee95fee18a3b87c1666f97f73396b5caffe5e88bc1b05b3fa9d029263b44",
-    ".github/actions/preflight-scoped/action.yml": "39d39473027178f1ac155956c95f8fc40ad88cefd231f1689353066fbec611c9",
-    ".github/actions/publication-gate/action.yml": "0c5ab4e00812a3b990a8b4015385005fff94a0b410a4ab6760a1a7993fe7abd1",
+    ".github/actions/preflight-coverage/action.yml": "c2e42639a2c57cdc53987f2fa569ddbc64a7d28c11547c97fb547b32e61c8285",
+    ".github/actions/preflight-product/action.yml": "1d09d764b0d6c82500de01c6d68184a73290e045c5242dc3bae970fdaeb8e162",
+    ".github/actions/preflight-scoped/action.yml": "526250e8a233c0011518727518d29157891417b869af88277e27de9aa475e77d",
+    ".github/actions/publication-gate/action.yml": "d067445b1310f3ddb3e061f1a6e28fe88e7085ad750c5914f8be19f018f32b51",
     ".github/actions/publish/action.yml": "f21f416700a12acbc0c8b85b9af8c4e5bb0c0894301c6a5b79a072b2ceaff204",
     ".github/actions/recovery-admission/action.yml": "50017c45180306b1f3c0d08b31c06dc1dec49020a063d0e9ae0d181012e2ee5b",
     ".github/actions/recovery-native/action.yml": "93207a276e95d270333eab117a49546ba8cb255c02bae93e3a3c201a48a8c46f",
     ".github/actions/recovery-publish/action.yml": "a7ee271809613ad4e9e80720308ad76e65e08883ef78ee578a2b2896fea63683",
     ".github/actions/scope-marker/action.yml": "7f837e19c3a463a20b062ea6db359d545d925b28d633adc277974ec05151eaa0",
-    ".github/actions/test-matrix/action.yml": "f002ee72abe8ef7348e8d4bf4506e0e4b1128882384b923bfb92fde73240888c",
+    ".github/actions/test-matrix/action.yml": "3510bfb446457010965506dbe4a02beb687c0b483d8ca6cf8361f5067acc2716",
     ".github/actions/validation-scope/action.yml": "6bc4d0aff47c61934491ccea15ef46a37f245b98929039b7918cbc6f3c9e4a7e",
-    ".github/workflows/coverage-performance-probe.yml": "869558bc49d7036d2a7bff16aa837bd0af856367581fab7a6250935cd64c3625",
+    ".github/workflows/coverage-performance-probe.yml": "eafa62706d0f0a70fbd6219e40b0d538997ff3e781a74d718e379026e26b734f",
     ".github/workflows/metadata-attestation-admission.yml": "7c2ec6818b0f47fad90a1cb093d4f33bac75b6d930c822fe300d48fa6dea8db8",
-    ".github/workflows/native-ime-contract.yml": "400c5dc90b8935106d04c0dac808b69e056d38e7544febe8596be814e7207806",
+    ".github/workflows/native-ime-contract.yml": "4372284324c73b595f1b7d0f1df3b9b29ad1401aa50fd0eed55ea1ec1bad1d00",
     ".github/workflows/release-preflight.yml": "57554560a6f11d5b6051976045e1b0f87c4cdc917676477fb191b54b14a092fd",
     ".github/workflows/release-publish-retry.yml": "d97cf81cd22ce56190de2329f45c25a53c8a649b655bcf6e609e9988e7d4a6f4",
     ".github/workflows/release.yml": "f48e7f685b2ee835615bc09bb9d32acc4dc8e22948696772dcbccc4b849528a3",
-    ".github/workflows/test-and-build.yml": "bb34be317e5bc59167e383a22d643d273a1240b67af1e31ed3255e9739f5cb63",
+    ".github/workflows/test-and-build.yml": "c333401a6da138f7ffd32e0f577739f970b8a2815f3553e98a47cc14c8a05f60",
     ".gitignore": "440a266fb1dbfbca8169dc327a881c00a1c32167776c5389f15cc2aedc4630c4",
     ".markdownlint.json": "51a6fa5030885d86cf50064eac9e2e8d799a2acdde4907405e815a705072563a",
     ".serena/.gitignore": "21d5dcb497df8b257d94919bdadcfe75b75d085d0f7b77ac2d8a813a9ca6e758",
@@ -198,8 +198,8 @@
     "CLAUDE.md": "a18eab6931f45576e922df075a8a0592be969926c97cc1b874d6b7698ae89561",
     "CONTRIBUTING.ja.md": "9b3b645fea8491c444546e801e4b7d3c5c615010ef38236d1232a25e9c3951fa",
     "CONTRIBUTING.md": "3a42c5bfe82ea8d7bb83af9c91a0a61cd4e725849cb072e2370c6f1e67239e91",
-    "Cargo.lock": "4a4cba3e79a949f750d4f9b79d9772518a4cd352723db637e9e679a47830829b",
-    "Cargo.toml": "94c3ca0dad209d5e4d06f4de996d708717aba963b1af2e5509caa148094593b2",
+    "Cargo.lock": "da783ffcbcba2e8ac0a5bd7d4871a0b389afbf04dd106bfeaf65fcf7e4eedbb6",
+    "Cargo.toml": "4c7086215545c0be59f157d760fa358314d1df6996e986b9dc93200000593990",
     "Justfile": "5a7bb40dc56a9b4798949cfc70ddf5f8190deaf5e384f9710cf8b70a5b5e32b2",
     "LICENSE": "bad7cd7317e0435191ffb75e681f5460053a8c8b5a12f33226cfa4cc6688a97c",
     "README.md": "6a2fd160ab804c23156ba5a98fcde3922356f5bfc3253bc4641a2face38e27cb",
@@ -6093,7 +6093,7 @@
     "scripts/test_resource_admission.py": "fb16c1a451467d43278368d93094528c2ba1e9d68f140bdd8ab82f8ad382741c",
     "scripts/test_review_admission_wait.py": "71db48f2894d0d8c8796ff951bf1d568d468ef93a553ed1697a5d68c1f5d94f0",
     "scripts/test_scope_receipt.py": "c461d8b59434991557b8b084390efde59d6d593219a22225ae057f0810dac8dc",
-    "scripts/test_scoped_ci_contract.py": "b4ed6a377c4336ad86373bd5b1a064ef84e30ad0298b7af47b83085d588ea96d",
+    "scripts/test_scoped_ci_contract.py": "6545a81995281fe895c33c902962353fafa4fbd4720c7568f5211acb43b5cabf",
     "scripts/test_split_gate_evidence.py": "53e87c527505a70464855eac0326fda8ed16736b2fecdecfb8649d88c5148edf",
     "scripts/test_storybook_compute_audit.py": "b647999c08415af61f5435807b3369740f40c0c0a6d041693e51102ee98c9db5",
     "scripts/test_storybook_interaction_pending_only.py": "ae463ef211c36ea7e428488d75e5a52657138583f801fd50e9981268f204ffb2",
@@ -6142,7 +6142,7 @@
     "scripts/ui_comparison/test_snapshot.py": "6317de1ce1e2d5e6870fdf080716f00f1f6a7accaddfd63b0cec7a67eb228682",
     "scripts/ui_consumer/verify.py": "28bb8b4ca5c4b72bd0a6635a7ca04e642242e3eaba870a6d424d529c3574fcea",
     "scripts/verify_test_lifetime.py": "532f8832e788e446b5ad4b14dcec4c7d8707b3144c584c0f36c0603006d781a0",
-    "storybook/Cargo.lock": "b84d41e779107963639af6dd743a3faeccb286fbe333a3ed232f5e049cae8635",
+    "storybook/Cargo.lock": "54e0d08ed4b9474a0a7c6dd8c3418c5a4fffb5ec5939544bfae91b129ff35ea4",
     "storybook/Cargo.toml": "0f2be1f7a85353ff7e2b590b9fb31fa39eb89a67264d8b7287b7daa77de10910",
     "storybook/src/catalog.rs": "15fae50587a681109c8b27d4f6bd69c87e6c5fb499b20906b6bc438bc8ef4237",
     "storybook/src/catalog/atoms.rs": "0a5cf7faee2235f3839c73a4ef980b27449f682bd0043fd6c43119830fa48507",
@@ -6156,6 +6156,6 @@
     "tests/command_chrome_controlled_presentation_contract.rs": "7c5082454df0e5b238021a23496e1d646bbbc48ffa44549dd23f105c48cf4257"
   },
   "verification_mode": "full",
-  "workflow_source_audit_fingerprint": "1fc5cee5ebeb9fb0aefaad9dbbe0e0d2385ba8b8452d13dba773dfd5471461cc",
+  "workflow_source_audit_fingerprint": "ac13d5d2bdbafbfdbcc115d312436edddfa0f8453a324ff61a9f4af8e1aeb1d7",
   "worktree_clean": true
 }
