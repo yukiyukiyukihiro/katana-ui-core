@@ -1,5 +1,5 @@
+use super::cell_lines::CellSource;
 use super::ui_tree_canvas_text_table_types::TableLayoutRow;
-use crate::raster_host::ui_tree_canvas_text_metrics::UiTreeTextMetrics;
 use crate::raster_host::ui_tree_canvas_types::UiTreeRenderArea;
 
 const TABLE_CELL_PADDING: usize = 16;
@@ -9,14 +9,14 @@ const ASCII_CELL_CHAR_WIDTH: usize = 12;
 const WIDE_CELL_CHAR_WIDTH: usize = 22;
 
 pub(super) fn build_row_layout(
-    row: &[String],
+    row: &[&str],
     column_widths: &[usize],
-    metrics: UiTreeTextMetrics,
+    source: &CellSource<'_>,
 ) -> TableLayoutRow {
     let lines = row
         .iter()
         .enumerate()
-        .map(|(index, cell)| wrap_cell(cell, cell_content_width(column_widths, index)))
+        .map(|(index, cell)| source.lines(cell, cell_content_width(column_widths, index)))
         .collect::<Vec<_>>();
     let height = lines
         .iter()
@@ -24,13 +24,13 @@ pub(super) fn build_row_layout(
         .max()
         .unwrap_or(1)
         .max(1)
-        .saturating_mul(metrics.line_height)
+        .saturating_mul(source.metrics.line_height)
         .saturating_add(TABLE_ROW_VERTICAL_PADDING.saturating_mul(2))
         .max(TABLE_ROW_MIN_HEIGHT);
     TableLayoutRow { lines, height }
 }
 
-fn wrap_cell(cell: &str, max_width: usize) -> Vec<String> {
+pub(super) fn wrap_cell(cell: &str, max_width: usize) -> Vec<String> {
     let max_width = max_width.max(ASCII_CELL_CHAR_WIDTH);
     let mut lines = Vec::new();
     let mut current = String::new();
@@ -74,57 +74,5 @@ pub(super) fn remaining_width(area: UiTreeRenderArea, x: usize) -> usize {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{
-        ASCII_CELL_CHAR_WIDTH, TABLE_ROW_MIN_HEIGHT, WIDE_CELL_CHAR_WIDTH, build_row_layout,
-        estimated_cell_char_width, wrap_cell,
-    };
-    use crate::raster_host::ui_tree_canvas_text_metrics::UiTreeTextMetrics;
-
-    #[test]
-    fn table_row_layout_keeps_kdv_export_surface_min_height() {
-        let metrics = UiTreeTextMetrics {
-            font_size: 12.0,
-            line_height: 19,
-            line_box_height: 19.0,
-            top_margin: 0,
-            baseline_from_line_box_top: None,
-            background_height: 19,
-            highlight_height: 19,
-            underline_offset: 14,
-            strikethrough_offset: 8,
-            raster_vertical_scale: 1.0,
-        };
-
-        let row = build_row_layout(&["Header".to_string()], &[1200], metrics);
-
-        assert_eq!(TABLE_ROW_MIN_HEIGHT, row.height);
-    }
-
-    #[test]
-    fn table_row_layout_keeps_fitting_ascii_cell_on_one_line() {
-        let metrics = UiTreeTextMetrics {
-            font_size: 12.0,
-            line_height: 19,
-            line_box_height: 19.0,
-            top_margin: 0,
-            baseline_from_line_box_top: None,
-            background_height: 19,
-            highlight_height: 19,
-            underline_offset: 14,
-            strikethrough_offset: 8,
-            raster_vertical_scale: 1.0,
-        };
-
-        let row = build_row_layout(&["Full support".to_string()], &[241], metrics);
-
-        assert_eq!(vec!["Full support".to_string()], row.lines[0]);
-    }
-
-    #[test]
-    fn table_cell_wrap_handles_empty_and_wide_text() {
-        assert_eq!(vec![String::new()], wrap_cell("", 0));
-        assert_eq!(WIDE_CELL_CHAR_WIDTH, estimated_cell_char_width('界'));
-        assert_eq!(ASCII_CELL_CHAR_WIDTH, estimated_cell_char_width('a'));
-    }
-}
+#[path = "ui_tree_canvas_text_table_wrap/tests.rs"]
+mod tests;

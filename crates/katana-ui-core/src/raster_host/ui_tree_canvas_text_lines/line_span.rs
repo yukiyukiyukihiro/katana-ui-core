@@ -7,6 +7,40 @@ use super::{
 };
 
 impl UiTreeTextLines {
+    pub(in super::super) fn draw_rich_line_at(
+        canvas: &mut Canvas,
+        context: UiTreeTextLineContext<'_>,
+        line: &[UiTextSpan],
+        line_x: isize,
+        line_box_top: f32,
+        logical_line_id: u64,
+    ) {
+        let renderers = SpanTextRenderers::new(context.renderer, context.code_renderer);
+        let preserve_whitespace = preserves_whitespace(context.node);
+        let line = WrappedTextLine {
+            content: line.to_vec(),
+            separator_before: String::new(),
+            separator_is_explicit: false,
+        };
+        let render_line = line.content.as_slice();
+        let (rich_line, backgrounds, decorations) =
+            span_line_artifacts(context, renderers, preserve_whitespace, render_line, line_x);
+        draw_span_line_artifacts(
+            canvas,
+            context,
+            SpanLineDrawInput {
+                line: &line,
+                logical_line_id,
+                line_box_top,
+                line_x,
+                render_line,
+                rich_line: &rich_line,
+                backgrounds,
+                decorations,
+            },
+        );
+    }
+
     #[cfg(test)]
     pub(in super::super) fn draw_plain(
         canvas: &mut Canvas,

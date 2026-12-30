@@ -4,6 +4,7 @@ mod basic;
 mod basic_list;
 mod card;
 mod chip_group;
+mod closeable_tab_surface;
 mod color;
 pub mod command_chrome;
 mod diff;
@@ -45,6 +46,10 @@ pub use card::Card;
 pub use chip_group::{
     ChipGroup, ChipGroupAction, ChipGroupEvent, ChipGroupFocusTarget, ChipGroupLayout,
     ChipGroupOverflow, MeasuredChip,
+};
+pub use closeable_tab_surface::{
+    CloseableTabPart, CloseableTabPointer, CloseableTabSurface, CloseableTabTarget,
+    CloseableTabViewport,
 };
 pub use color::{ColorBlendingMode, ColorPicker, RgbaColor};
 pub use diff::{

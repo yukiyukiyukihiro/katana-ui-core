@@ -24,8 +24,23 @@ impl UiTreeHostActionHitCollector<'_> {
         let metrics = UiTreeTextMetrics::for_node_with_typography(node, self.typography);
         let renderers = self.span_text_renderers(node);
         let preserve_whitespace = preserves_whitespace(node);
-        let lines = UiTreeTextWrap::span_lines(renderers, node, x, self.area, metrics);
         let source_actions = source_link_actions(node, actions);
+        if node.props().text.role == "table" {
+            let hits = self.collect_table_hits(TextLinkLineContext {
+                node,
+                x,
+                logical_y,
+                height,
+                cursor,
+                metrics,
+                renderers,
+                preserve_whitespace,
+                source_actions: &source_actions,
+            });
+            self.hits.extend(hits);
+            return;
+        }
+        let lines = UiTreeTextWrap::span_lines(renderers, node, x, self.area, metrics);
         let mut source_spans = SourceSpanCursor::new(&node.props().text.spans, preserve_whitespace);
         let mut link_hits = Vec::new();
         self.collect_text_link_lines(

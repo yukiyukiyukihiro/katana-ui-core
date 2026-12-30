@@ -96,3 +96,17 @@ fn removing_an_unknown_tab_is_a_no_op() {
 
     assert_eq!(before, bar);
 }
+
+#[test]
+fn confirmation_rechecks_eligibility_after_state_restore() {
+    let mut bar = WorkspaceTabBar::new("tabs")
+        .tab(WorkspaceTab::new("pinned", "Pinned").pinned(true))
+        .tab(WorkspaceTab::new("fixed", "Fixed").closeable(false));
+    for id in ["pinned", "fixed", "removed"] {
+        bar.state.pending_close_confirm = Some(id.into());
+        assert!(bar.confirm_close(id.into()).is_empty());
+        assert!(bar.pending_close_confirmations().is_empty());
+        assert!(bar.state.recently_closed_tabs.is_empty());
+        assert_eq!(2, bar.options.tabs.len());
+    }
+}

@@ -52,7 +52,9 @@ impl WorkspaceTabBar {
             return Vec::new();
         }
         if tab.dirty {
-            self.state.pending_close_confirm = Some(tab_id.clone());
+            if !self.request_pending_close(&tab_id) {
+                return Vec::new();
+            }
             return vec![WorkspaceTabBarEvent::TabCloseRequested { tab_id }];
         }
         self.remove_tab(&tab_id);
@@ -60,12 +62,23 @@ impl WorkspaceTabBar {
     }
 
     pub(super) fn confirm_close(&mut self, tab_id: WorkspaceTabId) -> Vec<WorkspaceTabBarEvent> {
-        if self.state.pending_close_confirm.as_ref() != Some(&tab_id) {
+        if !self.is_close_pending(&tab_id) {
             return Vec::new();
         }
-        self.state.pending_close_confirm = None;
+        if !self
+            .find_tab(&tab_id)
+            .is_some_and(|tab| !tab.pinned && tab.closeable)
+        {
+            self.cancel_pending_close(&tab_id);
+            return Vec::new();
+        }
         self.remove_tab(&tab_id);
         vec![WorkspaceTabBarEvent::TabClosed { tab_id }]
+    }
+
+    pub(super) fn cancel_close(&mut self, tab_id: WorkspaceTabId) -> Vec<WorkspaceTabBarEvent> {
+        self.cancel_pending_close(&tab_id);
+        Vec::new()
     }
 
     pub(super) fn restore_closed_tab(&mut self) -> Vec<WorkspaceTabBarEvent> {
@@ -126,6 +139,7 @@ impl WorkspaceTabBar {
 
 impl WorkspaceTabBar {
     fn remove_tab(&mut self, tab_id: &WorkspaceTabId) {
+        self.cancel_pending_close(tab_id);
         if let Some(tab) = self.find_tab(tab_id).cloned() {
             self.state.record_closed_tab(tab);
             self.options.tabs.retain(|tab| &tab.id != tab_id);
@@ -146,6 +160,30 @@ impl WorkspaceTabBar {
 
     fn find_tab(&self, tab_id: &WorkspaceTabId) -> Option<&WorkspaceTab> {
         self.options.tabs.iter().find(|tab| &tab.id == tab_id)
+    }
+
+    fn is_close_pending(&self, id: &WorkspaceTabId) -> bool {
+        self.state.pending_close_confirm.as_ref() == Some(id)
+            || self.earlier_close_confirmations.contains(id)
+    }
+
+    pub(super) fn request_pending_close(&mut self, id: &WorkspaceTabId) -> bool {
+        if self.is_close_pending(id) {
+            return false;
+        }
+        if let Some(previous) = self.state.pending_close_confirm.replace(id.clone()) {
+            self.earlier_close_confirmations.push(previous);
+        }
+        true
+    }
+
+    pub(super) fn cancel_pending_close(&mut self, id: &WorkspaceTabId) {
+        if self.state.pending_close_confirm.as_ref() == Some(id) {
+            self.state.pending_close_confirm = self.earlier_close_confirmations.pop();
+        } else {
+            self.earlier_close_confirmations
+                .retain(|pending| pending != id);
+        }
     }
 }
 

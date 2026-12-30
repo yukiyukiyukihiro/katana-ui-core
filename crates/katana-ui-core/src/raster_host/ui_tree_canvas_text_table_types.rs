@@ -6,7 +6,7 @@ pub(super) enum TableTextAlignment {
 }
 
 pub(super) struct TableLayoutRow {
-    pub(super) lines: Vec<Vec<String>>,
+    pub(super) lines: Vec<Vec<super::cell_lines::CellLine>>,
     pub(super) height: usize,
 }
 

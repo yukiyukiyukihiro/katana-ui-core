@@ -2,6 +2,7 @@ use super::{
     Canvas, UiNode, UiTreeRenderArea, UiTreeTextContext, UiTreeTextLines, UiTreeTextMetrics,
     UiTreeTextRenderer, UiTreeTextTable, dimension_px, renderer_for_role, text_content_x,
 };
+use crate::raster_host::ui_tree_canvas_text_line_width::SpanTextRenderers;
 
 impl UiTreeTextRenderer {
     /// 論理的な縦方向カーソルでテキストを描画し、canvas 操作は物理ピクセル境界で行う。
@@ -42,8 +43,13 @@ impl UiTreeTextRenderer {
         let metrics = UiTreeTextMetrics::for_node_with_typography(node, context.typography);
         let content_x = text_content_x(node, x);
         if node.props().text.role == "table" {
-            return UiTreeTextTable::content_height(renderer, node, content_x, area, metrics)
-                as f32;
+            return UiTreeTextTable::content_height(
+                SpanTextRenderers::new(renderer, context.code_text),
+                node,
+                content_x,
+                area,
+                metrics,
+            ) as f32;
         }
         UiTreeTextLines::line_count(renderer, context.code_text, node, content_x, area, metrics)
             as f32

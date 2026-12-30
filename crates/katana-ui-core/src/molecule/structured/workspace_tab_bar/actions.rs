@@ -79,6 +79,9 @@ pub enum WorkspaceTabBarAction {
     ConfirmClose {
         tab_id: WorkspaceTabId,
     },
+    CancelClose {
+        tab_id: WorkspaceTabId,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

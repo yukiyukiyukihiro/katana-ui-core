@@ -47,6 +47,7 @@ impl WorkspaceTabBar {
                 self.open_overflow(hidden_tab_ids)
             }
             WorkspaceTabBarAction::ConfirmClose { tab_id } => self.confirm_close(tab_id),
+            WorkspaceTabBarAction::CancelClose { tab_id } => self.cancel_close(tab_id),
         };
         self.event_log.extend(events.clone());
         events

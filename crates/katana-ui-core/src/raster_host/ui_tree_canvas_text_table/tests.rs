@@ -23,6 +23,7 @@ fn table_draw_handles_empty_rows_missing_cells_and_zero_grid_geometry() {
             &mut canvas,
             UiTreeTextTableContext {
                 renderer: &renderer,
+                code_renderer: &renderer,
                 node: &node,
                 area,
                 palette,
@@ -56,19 +57,21 @@ fn table_draw_paints_header_alternating_rows_and_aligned_cells() {
         "| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| d | e | f |\n| g | h | i |",
     );
     let metrics = UiTreeTextMetrics::for_node(&node);
+    let area = UiTreeRenderArea {
+        x: 0,
+        y: 0,
+        width: 240,
+        height: 220,
+        scroll_y: 0.0,
+    };
     let mut canvas = Canvas::new(260, 220, palette.background);
     UiTreeTextTable::draw(
         &mut canvas,
         UiTreeTextTableContext {
             renderer: &renderer,
+            code_renderer: &renderer,
             node: &node,
-            area: UiTreeRenderArea {
-                x: 0,
-                y: 0,
-                width: 240,
-                height: 220,
-                scroll_y: 0.0,
-            },
+            area,
             palette,
             metrics,
         },
@@ -81,18 +84,18 @@ fn table_draw_paints_header_alternating_rows_and_aligned_cells() {
     assert!(canvas.pixels().contains(&palette.table_even_row_background));
     assert!(canvas.pixels().contains(&palette.muted_border));
     let layout = build_layout(
-        &renderer,
+        SpanTextRenderers::new(&renderer, &renderer),
         &node,
         0,
-        UiTreeRenderArea {
-            x: 0,
-            y: 0,
-            width: 240,
-            height: 220,
-            scroll_y: 0.0,
-        },
+        area,
         metrics,
     );
-    assert!(cell_text_x("b", 0, &layout, 1) > cell_text_x("b", 0, &layout, 0));
-    assert!(cell_text_x("c", 0, &layout, 2) > cell_text_x("c", 0, &layout, 1));
+    assert!(
+        cell_text_x(ASCII_CELL_CHAR_WIDTH, 0, &layout, 1)
+            > cell_text_x(ASCII_CELL_CHAR_WIDTH, 0, &layout, 0)
+    );
+    assert!(
+        cell_text_x(ASCII_CELL_CHAR_WIDTH, 0, &layout, 2)
+            > cell_text_x(ASCII_CELL_CHAR_WIDTH, 0, &layout, 1)
+    );
 }
