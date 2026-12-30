@@ -9,6 +9,9 @@ impl WorkspaceTabBar {
         tab_id: WorkspaceTabId,
         pinned: bool,
     ) -> Vec<WorkspaceTabBarEvent> {
+        if pinned {
+            self.cancel_pending_close(&tab_id);
+        }
         let Some(tab) = self.options.tabs.iter_mut().find(|it| it.id == tab_id) else {
             return Vec::new();
         };

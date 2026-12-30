@@ -70,8 +70,9 @@ impl WorkspaceTabBar {
                 continue;
             }
             if tab.dirty {
-                self.state.pending_close_confirm = Some(tab_id.clone());
-                events.push(WorkspaceTabBarEvent::TabCloseRequested { tab_id });
+                if self.request_pending_close(&tab_id) {
+                    events.push(WorkspaceTabBarEvent::TabCloseRequested { tab_id });
+                }
                 continue;
             }
             removable_tab_ids.push(tab_id);

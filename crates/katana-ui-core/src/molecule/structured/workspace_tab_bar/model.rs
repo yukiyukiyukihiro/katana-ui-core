@@ -9,4 +9,6 @@ pub struct WorkspaceTabBar {
     pub(super) options: WorkspaceTabBarOptions,
     pub(super) state: WorkspaceTabBarState,
     pub(super) event_log: Vec<WorkspaceTabBarEvent>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) earlier_close_confirmations: Vec<super::identifiers::WorkspaceTabId>,
 }

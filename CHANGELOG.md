@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
+### Added
+
+- `CloseableTabStrip::pending_close_confirmations()` lists unresolved requests in order. Handle the new `CancelClose { tab_id }` variant in exhaustive action matches (#270).
+- `CloseableTabSurface` projects hover-only close and persistent unpin controls with stable targets, accessible names and tooltips. The standard strip projection is unchanged (#271).
+
+### Fixed
+
+- Recheck tab eligibility on confirmation and discard stale replies after cancellation, pinning or removal (#270).
+- Preserve span styling, search highlights and link actions across table cells, wrapped lines and viewport clips in the raster host (#272).
+
 ## [0.9.2] - 2026-12-28
 
 ### Fixed

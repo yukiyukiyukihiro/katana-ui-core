@@ -1,4 +1,5 @@
-use crate::raster_host::text::TextRenderer;
+use super::cell_lines::CellSource;
+use crate::raster_host::ui_tree_canvas_text_line_width::SpanTextRenderers;
 use crate::raster_host::ui_tree_canvas_text_metrics::UiTreeTextMetrics;
 use crate::raster_host::ui_tree_canvas_types::UiTreeRenderArea;
 use katana_ui_core::render_model::UiNode;
@@ -11,7 +12,7 @@ const KATANA_TABLE_BASE_WIDTH_OFFSET: usize = 32;
 const KATANA_TABLE_GUARANTEED_MIN_WIDTH: usize = 40;
 
 pub(super) fn build_layout(
-    _renderer: &TextRenderer,
+    renderers: SpanTextRenderers<'_>,
     node: &UiNode,
     x: usize,
     area: UiTreeRenderArea,
@@ -31,11 +32,12 @@ pub(super) fn build_layout(
     let table_width = explicit_width(node).unwrap_or_else(|| remaining_width(area, x));
     let column_count = table.rows.iter().map(Vec::len).max().unwrap_or(1).max(1);
     let column_widths = katana_column_widths(&table.rows, column_count, table_width);
+    let source = CellSource::new(node, renderers, metrics);
     UiTreeCanvasTableLayout {
         rows: table
             .rows
             .into_iter()
-            .map(|row| build_row_layout(&row, &column_widths, metrics))
+            .map(|row| build_row_layout(&row, &column_widths, &source))
             .collect(),
         alignments: table.alignments,
         column_count,
@@ -53,13 +55,13 @@ fn explicit_width(node: &UiNode) -> Option<usize> {
     }
 }
 
-struct ParsedTable {
-    rows: Vec<Vec<String>>,
+struct ParsedTable<'a> {
+    rows: Vec<Vec<&'a str>>,
     alignments: Vec<TableTextAlignment>,
 }
 
-impl ParsedTable {
-    fn new(text: &str) -> Self {
+impl<'a> ParsedTable<'a> {
+    fn new(text: &'a str) -> Self {
         let mut rows = Vec::new();
         let mut alignments = Vec::new();
         for line in text.lines() {
@@ -70,7 +72,7 @@ impl ParsedTable {
                 alignments = cells.iter().map(|cell| separator_alignment(cell)).collect();
                 continue;
             }
-            rows.push(cells.into_iter().map(String::from).collect());
+            rows.push(cells);
         }
         Self { rows, alignments }
     }
@@ -106,11 +108,7 @@ fn separator_alignment(cell: &str) -> TableTextAlignment {
     TableTextAlignment::Left
 }
 
-fn katana_column_widths(
-    rows: &[Vec<String>],
-    column_count: usize,
-    table_width: usize,
-) -> Vec<usize> {
+fn katana_column_widths(rows: &[Vec<&str>], column_count: usize, table_width: usize) -> Vec<usize> {
     if column_count == 0 {
         return Vec::new();
     }
@@ -131,7 +129,7 @@ fn katana_column_widths(
     allocate_katana_column_widths(column_count, table_width, &ideal)
 }
 
-fn column_max_chars(rows: &[Vec<String>], column_count: usize) -> Vec<usize> {
+fn column_max_chars(rows: &[Vec<&str>], column_count: usize) -> Vec<usize> {
     let mut values = vec![0; column_count];
     for row in rows {
         for (index, cell) in row.iter().enumerate().take(column_count) {

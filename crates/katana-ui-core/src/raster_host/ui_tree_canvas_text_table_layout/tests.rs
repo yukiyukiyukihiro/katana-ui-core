@@ -25,7 +25,9 @@ fn table_layout_uses_explicit_viewer_width() {
     };
 
     let layout = build_layout(
-        &renderer,
+        crate::raster_host::ui_tree_canvas_text_line_width::SpanTextRenderers::new(
+            &renderer, &renderer,
+        ),
         &node,
         56,
         area,
@@ -54,7 +56,9 @@ fn table_layout_uses_katana_short_long_short_column_allocation() {
     };
 
     let layout = build_layout(
-        &renderer,
+        crate::raster_host::ui_tree_canvas_text_line_width::SpanTextRenderers::new(
+            &renderer, &renderer,
+        ),
         &node,
         0,
         area,
@@ -92,7 +96,9 @@ fn table_layout_uses_full_area_width_when_node_has_no_explicit_width() {
     };
 
     let layout = build_layout(
-        &renderer,
+        crate::raster_host::ui_tree_canvas_text_line_width::SpanTextRenderers::new(
+            &renderer, &renderer,
+        ),
         &node,
         40,
         area,
@@ -119,7 +125,9 @@ fn table_layout_handles_empty_separator_and_zero_column_boundaries() {
     };
 
     let empty = build_layout(
-        &renderer,
+        crate::raster_host::ui_tree_canvas_text_line_width::SpanTextRenderers::new(
+            &renderer, &renderer,
+        ),
         &empty_node,
         0,
         area,

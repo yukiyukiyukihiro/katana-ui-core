@@ -49,27 +49,44 @@ impl UiTreeControlRenderer {
         palette: UiTreeCanvasPalette,
     ) {
         let (width, height) = button_dimensions(node);
-        if is_icon_button(node) {
-            Self::draw_icon_button(canvas, text, node, x, *y, width, height, palette);
-        } else if is_outline_button(node) {
-            Self::draw_outline_button(canvas, text, node, x, *y, width, height, palette);
+        if node.props().common.overflow == crate::render_model::UiOverflow::Hidden {
+            canvas.with_clip(x, *y, width, height, &mut |canvas| {
+                Self::paint_button(canvas, text, node, x, *y, palette);
+            });
         } else {
-            canvas.fill_rect(x, *y, width, height, palette.selection);
+            Self::paint_button(canvas, text, node, x, *y, palette);
+        }
+        if dimension_px(&node.props().common.height) == 0 {
+            *y = y.saturating_add(TEXT_HEIGHT + BUTTON_DEFAULT_ROW_GAP);
+        }
+    }
+
+    fn paint_button(
+        canvas: &mut Canvas,
+        text: &TextRenderer,
+        node: &UiNode,
+        x: usize,
+        y: usize,
+        palette: UiTreeCanvasPalette,
+    ) {
+        let (width, height) = button_dimensions(node);
+        if is_icon_button(node) {
+            Self::draw_icon_button(canvas, text, node, x, y, width, height, palette);
+        } else if is_outline_button(node) {
+            Self::draw_outline_button(canvas, text, node, x, y, width, height, palette);
+        } else {
+            canvas.fill_rect(x, y, width, height, palette.selection);
             Self::draw_button_label(
                 canvas,
                 text,
                 node,
                 x.saturating_add(BUTTON_LABEL_X_PADDING),
-                *y,
+                y,
                 height,
                 palette,
             );
         }
-        UiTreeCanvasHover::draw_node_border(canvas, node, x, *y, width, height, palette);
-        let requested_height = dimension_px(&node.props().common.height);
-        if requested_height == 0 {
-            *y = y.saturating_add(TEXT_HEIGHT + BUTTON_DEFAULT_ROW_GAP);
-        }
+        UiTreeCanvasHover::draw_node_border(canvas, node, x, y, width, height, palette);
     }
 
     pub(super) fn draw_icon_button(

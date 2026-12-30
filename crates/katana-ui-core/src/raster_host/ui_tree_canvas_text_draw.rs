@@ -5,7 +5,7 @@ use super::super::ui_tree_canvas_types::UiTreeRenderArea;
 use super::UiTreeTextContext;
 use super::text_cursor::logical_canvas_boundary;
 use super::text_lines::{UiTreeTextLineContext, UiTreeTextLines};
-use super::text_table::{UiTreeTextTable, UiTreeTextTableContext};
+use super::text_table::{UiTreeTextTable, UiTreeTextTableContext, table_clip_y};
 use katana_ui_core::render_model::UiNode;
 
 #[derive(Clone, Copy)]
@@ -31,17 +31,19 @@ pub(super) fn draw_table_at_logical_y(
     layout: UiTreeTextDrawLayout,
 ) {
     let physical_y = logical_canvas_boundary(layout.logical_y);
+    let clip = table_clip_y(context.area, physical_y, layout.clip_height);
     canvas.with_fractional_y_origin(layout.logical_y, physical_y, |canvas| {
         canvas.with_clip(
             layout.content_x,
-            physical_y,
+            clip.start,
             layout.clip_width,
-            layout.clip_height,
+            clip.len(),
             &mut |canvas| {
                 UiTreeTextTable::draw(
                     canvas,
                     UiTreeTextTableContext {
                         renderer: context.renderer,
+                        code_renderer: context.text.code_text,
                         node: context.node,
                         area: context.area,
                         palette: context.text.palette,

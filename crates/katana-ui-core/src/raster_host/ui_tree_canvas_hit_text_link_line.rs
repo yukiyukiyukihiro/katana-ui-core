@@ -60,6 +60,14 @@ impl UiTreeHostActionHitCollector<'_> {
             line_height,
             context,
         };
+        self.collect_line_hits(collection, link_hits);
+    }
+
+    fn collect_line_hits(
+        &self,
+        collection: TextLinkHitCollection<'_>,
+        link_hits: &mut Vec<UiTreeHostActionHit>,
+    ) {
         if let Some(positioned_spans) = visual_span_positions(
             collection.context.renderers,
             collection.line,
@@ -178,3 +186,6 @@ fn text_line_width(context: &TextLinkLineContext<'_>, line: &[UiTextSpan]) -> us
         context.preserve_whitespace,
     )
 }
+
+#[path = "ui_tree_canvas_hit_text_table.rs"]
+mod table;

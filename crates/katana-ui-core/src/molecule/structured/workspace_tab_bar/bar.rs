@@ -28,6 +28,7 @@ impl WorkspaceTabBar {
             state: WorkspaceTabBarState::new(&options.tabs),
             options,
             event_log: Vec::new(),
+            earlier_close_confirmations: Vec::new(),
         }
     }
 
@@ -88,6 +89,16 @@ impl WorkspaceTabBar {
     #[must_use]
     pub fn event_log(&self) -> &[WorkspaceTabBarEvent] {
         &self.event_log
+    }
+
+    /// 未応答の確認を要求順に返す。最新の要求は従来の単一保留欄にも現れる。
+    #[must_use]
+    pub fn pending_close_confirmations(&self) -> Vec<WorkspaceTabId> {
+        self.earlier_close_confirmations
+            .iter()
+            .chain(&self.state.pending_close_confirm)
+            .cloned()
+            .collect()
     }
 
     #[must_use]

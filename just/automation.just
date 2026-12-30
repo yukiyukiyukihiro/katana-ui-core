@@ -68,6 +68,8 @@ kuw-guardrails: kuc-guardrails
 # Verify the registry-safe raster host compiles without GUI runtime dependencies.
 raster-host-contract:
     {{CARGO_GUARD}} run -- bash -c 'set -e; {{CARGO_TOOL}} check -p katana-ui-core --no-default-features --features raster-host --locked; CARGO="{{CARGO_TOOL}}" bash scripts/assert-core-dependency-boundary.sh; bash scripts/assert-core-public-api-neutral.sh'
+    {{CARGO}} test -p katana-ui-core --locked --no-default-features --test tab_close_confirmation_contract --test tab_surface_contract
+    {{CARGO}} test -p katana-ui-core --locked --no-default-features --features raster-host --test raster_tab_surface_contract --test raster_table_layout_contract --test raster_table_span_contract
 
 # Install repository-local git hooks
 install-hooks:

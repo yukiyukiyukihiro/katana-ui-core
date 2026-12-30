@@ -6,6 +6,7 @@ use super::{
     logical_canvas_boundary, renderer_for_role, text_advance_height, text_clip_height,
     text_clip_width, text_content_x, text_line_box_height,
 };
+use crate::raster_host::ui_tree_canvas_text_line_width::SpanTextRenderers;
 
 pub(in crate::raster_host) fn is_paragraph_separator(character: char) -> bool {
     matches!(character, '\n' | '\r' | '\u{2028}' | '\u{2029}')
@@ -28,8 +29,13 @@ impl UiTreeTextRenderer {
         let content_x = text_content_x(node, x);
         let requested_height = dimension_px(&node.props().common.height);
         if node.props().text.role == "table" {
-            let content_height =
-                UiTreeTextTable::content_height(renderer, node, content_x, area, metrics);
+            let content_height = UiTreeTextTable::content_height(
+                SpanTextRenderers::new(renderer, context.code_text),
+                node,
+                content_x,
+                area,
+                metrics,
+            );
             return explicit_or_content_height(requested_height, content_height);
         }
         let line_count = UiTreeTextLines::line_count(
@@ -74,19 +80,25 @@ impl UiTreeTextRenderer {
         let metrics = UiTreeTextMetrics::for_node_with_typography(node, context.typography);
         let requested_height = dimension_px(&node.props().common.height);
         let content_x = text_content_x(node, x);
+        let draw_context = UiTreeTextDrawContext {
+            text: context,
+            node,
+            area,
+            renderer,
+            metrics,
+        };
         if node.props().text.role == "table" {
-            let content_height =
-                UiTreeTextTable::content_height(renderer, node, content_x, area, metrics);
+            let content_height = UiTreeTextTable::content_height(
+                SpanTextRenderers::new(renderer, context.code_text),
+                node,
+                content_x,
+                area,
+                metrics,
+            );
             let advance_height = explicit_or_content_height(requested_height, content_height);
             draw_table_at_logical_y(
                 canvas,
-                UiTreeTextDrawContext {
-                    text: context,
-                    node,
-                    area,
-                    renderer,
-                    metrics,
-                },
+                draw_context,
                 UiTreeTextDrawLayout {
                     content_x,
                     logical_y,
@@ -99,13 +111,7 @@ impl UiTreeTextRenderer {
         draw_non_table_at_logical_y(
             canvas,
             NonTableDrawRequest {
-                context: UiTreeTextDrawContext {
-                    text: context,
-                    node,
-                    area,
-                    renderer,
-                    metrics,
-                },
+                context: draw_context,
                 x,
                 content_x,
                 logical_y,

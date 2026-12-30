@@ -35,6 +35,7 @@ use text_draw::{
 use text_lines::UiTreeTextLines;
 
 use text_table::UiTreeTextTable;
+pub(in crate::raster_host) use text_table::{table_clip_y, table_scroll, visit_table_lines};
 
 pub(super) use text_types::{UiTreeTextContext, UiTreeTextRenderer};
 
@@ -75,7 +76,11 @@ fn text_content_x(node: &UiNode, x: usize) -> usize {
     x.saturating_add(margin_left(node))
 }
 
-fn text_clip_width(node: &UiNode, area: UiTreeRenderArea, content_x: usize) -> usize {
+pub(in crate::raster_host) fn text_clip_width(
+    node: &UiNode,
+    area: UiTreeRenderArea,
+    content_x: usize,
+) -> usize {
     remaining_width(area, content_x)
         .saturating_sub(padding_right(node))
         .saturating_sub(margin_right(node))
