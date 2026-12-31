@@ -34,6 +34,7 @@ use std::{
 
 #[derive(Default)]
 struct SearchOwner {
+    policy: katana_ui_core::text_surface::TextSurfaceInputPolicyPresentation,
     query: String,
     active: usize,
     navigations: usize,

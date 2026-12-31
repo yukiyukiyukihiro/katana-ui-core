@@ -52,9 +52,11 @@ pub(super) fn lease_with_navigation_scope(
         TextSurfaceViewport::new(0, 0, 1280, 720),
     ));
     let model = owner.borrow();
+    let mut document = TextSurfacePresentation::from_props(text.props());
+    document.input_policy = model.policy;
     let presentation = EguiTextCommandSurfacePresentation {
         text_state_id: Some(UiStateId::new("search-body")),
-        text: TextSurfacePresentation::from_props(text.props()),
+        text: document,
         toolbar: None,
         floating: None,
         context_menu: None,

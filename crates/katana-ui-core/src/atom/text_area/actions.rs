@@ -1,5 +1,5 @@
 use super::actions_types::{TextAreaAction, TextAreaKeyChord};
-use super::options::{newline_chord, submit_chord};
+use super::options::{matches_newline, submit_chord};
 use super::{
     TextArea, TextAreaEvent, TextAreaNewlineKey, TextAreaSelection, TextAreaState,
     TextAreaSubmitKey, TextAreaTabBehavior, TextAreaValidationError,
@@ -105,7 +105,7 @@ impl TextArea {
         let event_start = self.events.len();
         let mut result = if submit_chord(self.options.submit_key) == Some(key) {
             self.apply_text_area_action(TextAreaAction::Submit)
-        } else if newline_chord(self.options.newline_key) == Some(key) {
+        } else if matches_newline(self.options.newline_key, key) {
             self.apply_text_area_action(TextAreaAction::InsertNewline)
         } else if key == TextAreaKeyChord::tab() {
             self.apply_tab_key()

@@ -91,9 +91,7 @@ impl TextAreaOptions {
         if self.horizontal_scrollbar_visible && !self.horizontal_scroll_enabled {
             return Err(TextAreaValidationError::HorizontalScrollbarRequiresHorizontalScroll);
         }
-        if submit_chord(self.submit_key).is_some_and(|submit| {
-            newline_chord(self.newline_key).is_some_and(|newline| submit == newline)
-        }) {
+        if submit_chord(self.submit_key).is_some_and(|key| matches_newline(self.newline_key, key)) {
             return Err(TextAreaValidationError::ConflictingKeyBindings);
         }
         Ok(())
@@ -148,11 +146,14 @@ pub(super) fn submit_chord(value: TextAreaSubmitKey) -> Option<TextAreaKeyChord>
     }
 }
 
-pub(super) fn newline_chord(value: TextAreaNewlineKey) -> Option<TextAreaKeyChord> {
+pub(super) fn matches_newline(value: TextAreaNewlineKey, key: TextAreaKeyChord) -> bool {
     match value {
-        TextAreaNewlineKey::Enter => Some(TextAreaKeyChord::enter()),
-        TextAreaNewlineKey::ShiftEnter => Some(TextAreaKeyChord::shift_enter()),
-        TextAreaNewlineKey::Disabled => None,
+        TextAreaNewlineKey::Enter => key == TextAreaKeyChord::enter(),
+        TextAreaNewlineKey::ShiftEnter => key == TextAreaKeyChord::shift_enter(),
+        TextAreaNewlineKey::EnterOrShiftEnter => {
+            key == TextAreaKeyChord::enter() || key == TextAreaKeyChord::shift_enter()
+        }
+        TextAreaNewlineKey::Disabled => false,
     }
 }
 

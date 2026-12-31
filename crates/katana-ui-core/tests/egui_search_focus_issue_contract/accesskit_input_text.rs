@@ -61,20 +61,38 @@ pub(super) fn focus_text_input(
 
 #[test]
 fn public_opt_in_routes_enter_once_from_stable_replace_and_document_accesskit_focus() {
+    use katana_ui_core::atom::{TextAreaNewlineKey, TextAreaSubmitKey};
     use katana_ui_core::egui::text_command_surface::SearchNavigationFocusScope;
+    use katana_ui_core::text_surface::TextSurfaceInputPolicyPresentation;
 
-    for (target, label, shift, expected_active) in [
-        ("search-fixture:replace", "Replace", false, 1),
-        ("document", "", true, 1),
+    let both = TextSurfaceInputPolicyPresentation {
+        submit_key: TextAreaSubmitKey::Disabled,
+        newline_key: TextAreaNewlineKey::EnterOrShiftEnter,
+        ..Default::default()
+    };
+    for (target, label, shift, policy, expected_active) in [
+        (
+            "search-fixture:replace",
+            "Replace",
+            false,
+            Default::default(),
+            1,
+        ),
+        ("document", "", true, Default::default(), 2),
+        ("document", "", false, both, 1),
+        ("document", "", true, both, 2),
     ] {
         let context = egui::Context::default();
         context.enable_accesskit();
-        let owner = Rc::new(RefCell::new(SearchOwner::default()));
+        let owner = Rc::new(RefCell::new(SearchOwner {
+            policy,
+            ..Default::default()
+        }));
         let mut root = EguiTextCommandSurfaceRootFactory::new()
             .retain_with_lease(lease_with_navigation_scope(
                 1,
                 Rc::clone(&owner),
-                Some(2),
+                Some(3),
                 Some(0),
                 SearchNavigationFocusScope::AnyTextInputFocused,
                 ReplaceMode::Visible,
@@ -85,7 +103,7 @@ fn public_opt_in_routes_enter_once_from_stable_replace_and_document_accesskit_fo
             lease_with_navigation_scope(
                 2,
                 Rc::clone(&owner),
-                Some(2),
+                Some(3),
                 Some(0),
                 SearchNavigationFocusScope::AnyTextInputFocused,
                 ReplaceMode::Visible,

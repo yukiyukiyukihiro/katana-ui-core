@@ -39,8 +39,9 @@ fn public_root_delete_and_backspace_preserve_direction_caret_and_graphemes() {
                 _ => None,
             })
             .collect();
-        if expected.is_some() && selection != (caret, caret) {
+        if let Some(value) = expected {
             assert_eq!(vec![(caret, caret)], selections, "{text} {key_code:?}");
+            assert_final_edit(&events, value, caret);
         } else {
             assert!(selections.is_empty());
         }

@@ -18,7 +18,9 @@ use katana_ui_core::text_surface::{
 
 use std::{cell::RefCell, rc::Rc};
 
-struct Forwarder;
+#[path = "egui_root_editing_issue_contract/forwarder.rs"]
+mod forwarder;
+use forwarder::Forwarder;
 
 struct Fixture {
     context: egui::Context,
@@ -40,6 +42,10 @@ mod ime_binding;
 
 #[path = "egui_root_editing_issue_contract/deletion.rs"]
 mod deletion;
+
+#[path = "egui_root_editing_issue_contract/document.rs"]
+mod document;
+use document::assert_final_edit;
 
 #[path = "egui_root_editing_issue_contract/lease.rs"]
 mod lease;

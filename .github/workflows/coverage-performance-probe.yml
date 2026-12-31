@@ -108,7 +108,7 @@ jobs:
           shared-key: release-preflight-ubuntu-stable-all-features
 
       - name: Install just
-        uses: taiki-e/install-action@5f88fe32813889fdab9521b7750a617ff49416db # just
+        uses: taiki-e/install-action@84abd21fd992bbcd3670d79c4b4f960a701613f0 # just
 
       - name: Check release evidence fixtures before the full gate
         run: python3 scripts/test_receipt_refresh_subprocess.py

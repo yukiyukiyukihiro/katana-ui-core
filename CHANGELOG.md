@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-31
+
+### Added
+
+- Use `TextAreaNewlineKey::EnterOrShiftEnter` with submission disabled to insert newlines with either key. Exhaustive matches on the newline policy need an additional arm (#275).
+
+### Fixed
+
+- Report the final UTF-8 selection once after a text change even when forward deletion leaves the caret in place (#274).
+
 ## [0.10.0] - 2026-12-31
 
 ### Added
