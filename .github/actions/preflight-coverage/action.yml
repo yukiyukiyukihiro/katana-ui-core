@@ -17,14 +17,14 @@ runs:
 
     # 計測は専用ボリュームを使うため、ホストの target を復元して空き容量を消費しない。
     - name: Install just
-      uses: taiki-e/install-action@5f88fe32813889fdab9521b7750a617ff49416db # just
+      uses: taiki-e/install-action@84abd21fd992bbcd3670d79c4b4f960a701613f0 # just
 
     - name: Install ast-lint
       shell: bash
       run: just ast-lint-install
 
     - name: Install cargo-llvm-cov
-      uses: taiki-e/install-action@060e1ca5efb86145f8fb4674e9806917e262b5a8 # cargo-llvm-cov
+      uses: taiki-e/install-action@bb786a897a93f5d9f6227becacf6794e6aee7b95 # cargo-llvm-cov
 
     - name: Install headless display and ffmpeg
       shell: bash

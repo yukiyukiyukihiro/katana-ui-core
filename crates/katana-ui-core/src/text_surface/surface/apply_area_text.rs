@@ -116,18 +116,16 @@ impl TextSurface {
         action: TextAreaAction,
     ) -> TextSurfaceActionOutcome {
         let selection_requested = matches!(&action, TextAreaAction::Select(_));
-        let previous_selection = self.state.text_area.selection;
         let outcome = self.props.text_area.apply_text_area_action(action);
-        self.apply_text_area_outcome(outcome, selection_requested, previous_selection)
+        self.apply_text_area_outcome(outcome, selection_requested)
     }
 
     pub(super) fn apply_text_area_key(
         &mut self,
         key: TextAreaKeyChord,
     ) -> TextSurfaceActionOutcome {
-        let previous_selection = self.state.text_area.selection;
         match self.props.text_area.handle_key(key) {
-            Ok(outcome) => self.apply_text_area_outcome(outcome, false, previous_selection),
+            Ok(outcome) => self.apply_text_area_outcome(outcome, false),
             Err(error) => TextSurfaceActionOutcome {
                 handled: false,
                 events: vec![TextSurfaceEvent::KeyValidationFailed { key, error }],
@@ -136,12 +134,16 @@ impl TextSurface {
         }
     }
 
-    pub(super) fn apply_text_area_outcome(
+    fn apply_text_area_outcome(
         &mut self,
         outcome: TextAreaActionOutcome,
         selection_requested: bool,
-        previous_selection: crate::atom::TextAreaSelection,
     ) -> TextSurfaceActionOutcome {
+        /* WHY: 前方削除では位置が不変でも、編集後の本文に対する確定範囲をホストに渡す。 */
+        let notify_selection = outcome.handled
+            && (selection_requested
+                || self.state.text_area.selection != outcome.state.selection
+                || self.state.text_area.value != outcome.state.value);
         self.state.text_area = outcome.state.clone();
         self.caret_affinity = None;
         self.preferred_column = None;
@@ -150,8 +152,7 @@ impl TextSurface {
             .into_iter()
             .map(TextSurfaceEvent::TextArea)
             .collect::<Vec<_>>();
-        if outcome.handled && (selection_requested || previous_selection != outcome.state.selection)
-        {
+        if notify_selection {
             events.push(TextSurfaceEvent::SelectionChanged {
                 selection_start: outcome.state.selection.start,
                 selection_end: outcome.state.selection.end,

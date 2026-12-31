@@ -1,15 +1,5 @@
 use super::*;
 
-impl KucRootEventBatchForwarder for Forwarder {
-    type Error = ();
-    fn forward_root_event_batch(
-        &mut self,
-        _: EguiTextCommandSurfaceRootEventTransport,
-    ) -> Result<(), ()> {
-        Ok(())
-    }
-}
-
 pub(super) fn presentation(
     binding: &str,
     value: &str,
@@ -92,10 +82,7 @@ impl Fixture {
         self.capture_accesskit(&full);
         full.textures_delta.clear();
         let frame = frame.expect("sizing frame");
-        frame
-            .forward_events_once(&mut Forwarder)
-            .expect("sizing once");
-        self.events.borrow().clone()
+        self.forward_confirmed(&frame)
     }
 
     pub(super) fn frame_with_foreign_focus(
@@ -147,8 +134,17 @@ impl Fixture {
         self.capture_accesskit(&full);
         full.textures_delta.clear();
         let frame = frame.expect("frame");
-        frame.forward_events_once(&mut Forwarder).expect("once");
-        assert!(frame.forward_events_once(&mut Forwarder).is_err());
-        self.events.borrow().clone()
+        self.forward_confirmed(&frame)
+    }
+
+    fn forward_confirmed(
+        &self,
+        frame: &katana_ui_core::egui::text_command_surface::EguiTextCommandSurfaceHostRootFrame,
+    ) -> Vec<TextSurfaceEvent> {
+        let mut delivered = Forwarder::default();
+        frame.forward_events_once(&mut delivered).expect("once");
+        assert!(frame.forward_events_once(&mut delivered).is_err());
+        assert_eq!(delivered.0.as_slice(), self.events.borrow().as_slice());
+        delivered.0
     }
 }

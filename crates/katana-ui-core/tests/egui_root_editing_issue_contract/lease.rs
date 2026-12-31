@@ -1,4 +1,5 @@
 use super::*;
+use katana_ui_core::egui::text_command_surface::KucOpaqueHostEffectBatch;
 
 pub(super) fn lease(
     revision: u64,
@@ -13,8 +14,14 @@ pub(super) fn lease(
     )
     .expect("token");
     EguiTextCommandSurfaceHostProjectionLease::new(token, move |batch: KucRootEventBatchContext| {
-        events.borrow_mut().extend_from_slice(batch.text_events());
-        Ok(None)
+        /* WHY: 再描画中の経路選択と確定フレームでの効果実行を分けて観測する。 */
+        let confirmed = Rc::clone(&events);
+        Ok(Some(KucOpaqueHostEffectBatch::from_handler(move || {
+            confirmed
+                .borrow_mut()
+                .extend_from_slice(batch.text_events());
+            Ok(())
+        })))
     })
 }
 

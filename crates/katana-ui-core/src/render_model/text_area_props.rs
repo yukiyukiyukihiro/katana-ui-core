@@ -25,6 +25,8 @@ pub enum UiTextAreaNewlineKey {
     #[default]
     ShiftEnter,
     Disabled,
+    /// Enter と Shift+Enter の両方で改行する。送信には Disabled または ModEnter を指定する。
+    EnterOrShiftEnter,
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
