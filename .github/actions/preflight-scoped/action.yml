@@ -9,7 +9,7 @@ runs:
   steps:
     - name: Install just for scoped contracts
       if: inputs.scope == 'automation'
-      uses: taiki-e/install-action@84abd21fd992bbcd3670d79c4b4f960a701613f0 # just
+      uses: taiki-e/install-action@8496ada853100af928149fb37960070fc71afd67 # just
     - name: Recheck scoped source, trusted prior CI, and local contracts
       shell: bash
       env:

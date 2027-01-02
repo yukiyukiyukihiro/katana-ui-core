@@ -1,3 +1,6 @@
+use super::super::super::{
+    EditorViewportLayoutMode, EditorViewportSnapshot, editor_viewport_render,
+};
 use super::{
     CompositionFrame, CompositionMounts, CompositionPresence, EguiTextCommandSurface,
     EguiTextCommandSurfaceAdapter, EguiTextCommandSurfaceError, EguiTextCommandSurfaceOutput,
@@ -21,6 +24,10 @@ impl<'a> CompositionFrame<'a> {
             surface,
             style,
             CompositionPresence {
+                document: mounts
+                    .editor_viewport
+                    .as_ref()
+                    .is_none_or(|lease| lease.mode != EditorViewportLayoutMode::PreviewOnly),
                 tab_strip: mounts.tab_strip.is_some(),
                 status_bar: mounts.status_bar.is_some(),
                 diagnostics_height: mounts.diagnostics_list.as_deref().map_or(
@@ -29,17 +36,28 @@ impl<'a> CompositionFrame<'a> {
                 ),
             },
         )?;
-        let (text_rect, preview_rect) = if let Some(viewport) = mounts.editor_viewport.take() {
-            let split =
-                super::super::super::editor_viewport_render::layout(ui, layout.body_rect, viewport);
-            (split.document, Some((split.preview, viewport)))
-        } else {
-            (layout.body_rect, None)
+        let mut viewport = EditorViewportSnapshot {
+            document: Some(layout.body_rect),
+            ..Default::default()
         };
+        let mut preview_rect = None;
+        if let Some(lease) = mounts.editor_viewport.take() {
+            let split = editor_viewport_render::layout(ui, layout.body_rect, lease);
+            viewport.document =
+                (lease.mode != EditorViewportLayoutMode::PreviewOnly).then_some(split.document);
+            viewport.handle = split.handle;
+            viewport.document_ratio_percent = split.handle.map(|_| lease.split_ratio_percent);
+            viewport.split_change = split.input;
+            if lease.mode != EditorViewportLayoutMode::DocumentOnly {
+                viewport.preview = Some(split.preview);
+                preview_rect = Some((split.preview, lease));
+            }
+        }
         Ok(Self {
+            text_rect: viewport.document.unwrap_or(layout.body_rect),
             layout,
             mounts,
-            text_rect,
+            viewport,
             preview_rect,
             tab_strip: None,
             children: empty_children(),
@@ -55,6 +73,16 @@ impl<'a> CompositionFrame<'a> {
         ordered: Option<&mut dyn OrderedKeyboardInput>,
     ) -> Result<EguiTextSurfaceOutput, EguiTextCommandSurfaceError> {
         self.consume_preview_scroll(ui);
+        let visible = self.viewport.document.is_some();
+        adapter
+            .text
+            .synchronize_mount_focus(ui, &surface.text, visible);
+        if !visible {
+            return adapter
+                .text
+                .unmounted_output(&surface.text)
+                .map_err(Into::into);
+        }
         let (search, suppress_enter) = adapter.show_search_before_document(
             ui,
             surface,
@@ -107,6 +135,9 @@ impl<'a> CompositionFrame<'a> {
         text: &EguiTextSurfaceOutput,
         style: &TextCommandSurfaceStyle,
     ) -> Result<(), EguiTextCommandSurfaceError> {
+        if self.viewport.document.is_none() {
+            return Ok(());
+        }
         let (floating, context_menu) = adapter.show_overlays(ui, surface, text, style)?;
         self.children.floating = floating;
         self.children.context_menu = context_menu;
@@ -119,12 +150,15 @@ impl<'a> CompositionFrame<'a> {
         text: EguiTextSurfaceOutput,
     ) -> EguiTextCommandSurfaceOutput {
         ui.allocate_rect(self.layout.root, egui::Sense::hover());
-        super::super::helpers::finish_root_output(
+        let mut out = super::super::helpers::finish_root_output(
             super::super::ui_rect(self.layout.root),
             text,
             self.children,
             self.tab_strip,
-        )
+            self.viewport.document.is_some(),
+        );
+        out.viewport = self.viewport.observe(&out);
+        out
     }
 }
 

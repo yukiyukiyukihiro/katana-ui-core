@@ -18,6 +18,54 @@ use katana_ui_core::text_surface::{
 
 use katana_ui_core::theme::{FontFamily, FontToken};
 
+use std::sync::Arc;
+
+#[test]
+fn paste_image_requests_clipboard_once_without_mutating_text_or_selection()
+-> Result<(), Box<dyn std::error::Error>> {
+    let context = egui::Context::default();
+    let mut adapter = EguiTextSurfaceAdapter::new(PlatformTextRasterConfig::default());
+    let mut surface = surface("seed");
+    let _ = surface.apply_action(TextSurfaceAction::SetFocus(true));
+    let _ = surface.apply_action(TextSurfaceAction::TextArea(TextAreaAction::Select(
+        TextAreaSelection { start: 0, end: 4 },
+    )));
+    let _ = frame(&context, &mut adapter, &mut surface, Vec::new())?;
+
+    let image = egui::ColorImage::from_rgba_unmultiplied([2, 1], &[0; 8]);
+    let output = frame(
+        &context,
+        &mut adapter,
+        &mut surface,
+        vec![egui::Event::PasteImage(Arc::new(image))],
+    )?;
+
+    assert_eq!(surface.state().text_area.value, "seed");
+    assert_eq!(
+        (
+            surface.state().text_area.selection.start,
+            surface.state().text_area.selection.end
+        ),
+        (0, 4)
+    );
+    assert_eq!(
+        output
+            .events
+            .iter()
+            .filter(|event| matches!(
+                event,
+                TextSurfaceEvent::ClipboardRequested {
+                    operation: TextSurfaceClipboardOperation::Paste,
+                    selection_start: 0,
+                    selection_end: 4
+                }
+            ))
+            .count(),
+        1
+    );
+    Ok(())
+}
+
 #[test]
 fn clipboard_request_then_replacement_and_editing_keep_controlled_echo()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -146,3 +194,6 @@ mod selection;
 #[path = "egui_text_edit_selection_issue_contract/selection_echo_input.rs"]
 mod selection_echo_input;
 use selection_echo_input::{echo, frame, last_selection_event, surface};
+
+#[path = "egui_text_edit_selection_issue_contract/paste_image.rs"]
+mod paste_image;

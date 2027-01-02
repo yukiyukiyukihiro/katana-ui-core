@@ -14,7 +14,9 @@ pub(in super::super) fn show(
     let hovered = frame.render_operations()?;
     frame.update_hover(hovered);
     frame.render_panel()?;
-    frame.dismiss();
+    if frame.ui.is_enabled() {
+        frame.dismiss();
+    }
     Ok(frame.finish())
 }
 
@@ -26,11 +28,15 @@ impl<'a> ControlsFrame<'a> {
         style: &'a TextCommandSurfaceStyle,
     ) -> Self {
         let id = ui.make_persistent_id("kuc.preview.controls.state");
-        let state = ui
+        let mut state = ui
             .ctx()
             .data_mut(|data| data.get_temp::<PreviewPanelState>(id))
             .unwrap_or_default();
+        if state.outline_scroll_identity != Some(lease.identity) {
+            state.reproject(lease.identity);
+        }
         let output = PreviewControlsOutput {
+            image_clip: bounds,
             plan: TextSurfacePaintPlan {
                 surface_bounds: ui_rect(bounds),
                 viewport_bounds: ui_rect(bounds),
@@ -56,17 +62,12 @@ impl<'a> ControlsFrame<'a> {
     }
 
     pub(super) fn render_operations(&mut self) -> Result<Option<String>, String> {
-        let operations = self
-            .lease
-            .operations
-            .iter()
-            .filter(|operation| operation.enabled)
-            .cloned()
-            .collect::<Vec<_>>();
+        let operations = self.lease.visible_operations().cloned().collect::<Vec<_>>();
         if operations.is_empty() {
             self.state.close();
             return Ok(None);
         }
+        self.output.image_clip.min.y = self.toolbar.bottom();
         NavigationPainter::background(
             self.ui,
             &mut self.output.plan,
@@ -98,13 +99,16 @@ impl<'a> ControlsFrame<'a> {
             rect,
             ("operation", &operation.key, self.lease.identity),
             &operation.accessibility_label,
+            operation.enabled,
         );
         let pointer_inside = self.ui.rect_contains_pointer(rect);
-        let hovered = (response.enabled()
+        let hovered = (operation.enabled
+            && response.enabled()
+            && self.ui.input(|i| i.pointer.hover_pos().is_some())
             && (response.hovered() || pointer_inside)
             && operation.target.is_none())
         .then(|| operation.key.clone());
-        if activated(self.ui, &response) {
+        if activated(self.ui, &response, operation.enabled) {
             if let Some(target) = &operation.target {
                 self.output
                     .submissions
@@ -113,9 +117,18 @@ impl<'a> ControlsFrame<'a> {
                 && self.state.panel.state().pinned
             {
                 self.state.close();
+                self.state.suppressed.clone_from(&hovered);
             } else {
                 self.state.open(operation.key.clone(), true);
             }
+        }
+        if !operation.enabled {
+            NavigationPainter::background(
+                self.ui,
+                &mut self.output.plan,
+                rect,
+                self.style.chrome_paint.disabled_action_rgba,
+            );
         }
         self.lease.painter.label(
             self.ui,
@@ -130,20 +143,21 @@ impl<'a> ControlsFrame<'a> {
     pub(super) fn update_hover(&mut self, hovered: Option<String>) {
         let inside_panel =
             self.state.open_key.is_some() && self.ui.rect_contains_pointer(self.panel_bounds);
-        if let Some(delay) = self.state.hover(
-            hovered,
-            inside_panel,
-            self.ui.input(|input| input.time),
-            self.lease.hover_delay_ms,
-        ) {
+        if self.ui.is_enabled()
+            && let Some(delay) = self.state.hover(
+                hovered,
+                inside_panel,
+                self.ui.input(|input| input.time),
+                self.lease.hover_delay_ms,
+                self.lease.adjacent_hover_delay_ms,
+            )
+        {
             self.ui.ctx().request_repaint_after(delay);
         }
         if self.state.open_key.as_ref().is_some_and(|key| {
-            !self
-                .lease
-                .operations
-                .iter()
-                .any(|operation| operation.enabled && &operation.key == key)
+            !self.lease.operations.iter().any(|operation| {
+                operation.enabled && operation.target.is_none() && &operation.key == key
+            })
         }) {
             self.state.close();
         }

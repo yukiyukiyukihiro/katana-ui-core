@@ -47,7 +47,6 @@ impl RenderContext {
             scale_factor,
             gutter_width,
             content_width,
-            response,
             surface_bounds,
             viewport_bounds,
             raster_frame,
@@ -55,8 +54,9 @@ impl RenderContext {
             frame,
             pointer_exclusion_bounds: std::mem::take(&mut adapter.pointer_exclusion_bounds),
             pending_focus_request: (!ui.is_sizing_pass())
-                .then(|| adapter.pending_focus_request.take())
+                .then(|| adapter.take_pending_focus_request(response.id))
                 .flatten(),
+            response,
         })
     }
 }

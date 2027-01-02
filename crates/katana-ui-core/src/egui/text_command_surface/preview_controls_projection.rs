@@ -6,7 +6,7 @@ use std::{cell::Cell, rc::Rc};
 
 const DEFAULT_HOVER_DELAY_MS: u16 = 300;
 
-/// プレビューに投影する操作。無効な操作はUIとAccessKitへ公開しない。
+/// プレビューに投影する操作。既定では無効な操作を省略する。
 #[derive(Clone)]
 pub struct PreviewOperation {
     pub(super) key: String,
@@ -63,10 +63,18 @@ pub struct PreviewControlsProjectionLease {
     pub(super) port: NavigationPort,
     pub(super) painter: NavigationPainter,
     pub(super) hover_delay_ms: u16,
+    pub(super) adjacent_hover_delay_ms: Option<u16>,
+    pub(super) show_disabled_operations: bool,
     pub(super) current: Option<NavigationTarget>,
     active: Rc<Cell<bool>>,
 }
 impl PreviewControlsProjectionLease {
+    pub(super) fn visible_operations(&self) -> impl Iterator<Item = &PreviewOperation> {
+        self.operations
+            .iter()
+            .filter(|operation| operation.enabled || self.show_disabled_operations)
+    }
+
     #[must_use]
     pub fn new(
         operations: Vec<PreviewOperation>,
@@ -80,12 +88,26 @@ impl PreviewControlsProjectionLease {
             active,
             painter: NavigationPainter::new(),
             hover_delay_ms: DEFAULT_HOVER_DELAY_MS,
+            adjacent_hover_delay_ms: None,
+            show_disabled_operations: false,
             current: None,
         }
     }
     #[must_use]
     pub fn hover_delay_ms(mut self, delay: u16) -> Self {
         self.hover_delay_ms = delay;
+        self
+    }
+    #[must_use]
+    /// 隣接する操作へ移動したとき、指定時間は元のパネルを残す。未指定なら初回と同じ遅延で開く。
+    pub fn adjacent_hover_delay_ms(mut self, delay: u16) -> Self {
+        self.adjacent_hover_delay_ms = Some(delay);
+        self
+    }
+    #[must_use]
+    /// 無効な操作も同じ幅で表示し、支援技術へ無効状態を渡す。
+    pub fn show_disabled_operations(mut self, show: bool) -> Self {
+        self.show_disabled_operations = show;
         self
     }
     #[must_use]

@@ -17,7 +17,7 @@ impl EguiTextSurfaceAdapter {
             .then(|| synchronize_focus_request(response, surface))
             .flatten();
         if let Some(TextSurfaceFocusRequestResult::Acknowledged(value)) = request.as_ref() {
-            self.pending_focus_request = Some(value.focused);
+            self.pending_focus_request = Some((Some(response.id), value.focused));
         }
         request
     }

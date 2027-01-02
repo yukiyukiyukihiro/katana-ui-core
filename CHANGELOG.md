@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2027-01-02
+
+### Added
+
+- Project actionable regions in preview image coordinates with generation-scoped targets, optional checked state, accessible names and context actions (#280).
+- Select a single pane or split either axis in either order. The ratio always measures the document. Observe rendered bounds and scroll origins with `editor_viewport()` (#281).
+- Configure an adjacent hover delay and opt into showing disabled preview operations. The original delay and hidden-disabled defaults remain available (#282).
+
+### Fixed
+
+- Forward egui image pastes once as opaque Paste requests with the original selection (#277).
+- Keep a pending Find focus request bound to its input when Replace is enabled (#278).
+- Clear the pin on explicit panel closure and allow hover to reopen after pointer re-entry (#279).
+
 ## [0.11.0] - 2026-12-31
 
 ### Added

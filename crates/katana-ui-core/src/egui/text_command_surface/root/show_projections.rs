@@ -151,23 +151,27 @@ impl EguiTextCommandSurfaceRoot {
         style: &TextCommandSurfaceStyle,
         output: &mut EguiTextCommandSurfaceOutput,
     ) -> Result<Option<TextSurfacePaintPlan>, EguiTextCommandSurfaceRootError> {
-        let (Some(preview), Some(controls)) = (
-            output.preview.as_ref(),
-            self.editor_viewport
-                .as_mut()
-                .and_then(|viewport| viewport.controls.as_mut()),
-        ) else {
+        let (Some(preview), Some(viewport)) =
+            (output.preview.as_ref(), self.editor_viewport.as_mut())
+        else {
             return Ok(None);
         };
-        let area = preview.paint_plan.surface_bounds;
-        let bounds = egui::Rect::from_min_size(
-            egui::pos2(area.x as f32, area.y as f32),
-            egui::vec2(area.width as f32, area.height as f32),
-        );
-        let rendered = super::super::preview_controls_render::show(ui, bounds, controls, style)
-            .map_err(EguiTextCommandSurfaceRootError::Serialization)?;
-        output.navigation_submissions.extend(rendered.submissions);
-        Ok(Some(rendered.plan))
+        let mut clip = preview.input.bounds;
+        let mut plan = None;
+        if let Some(controls) = viewport.controls.as_mut() {
+            let rendered = super::super::preview_controls_render::show(ui, clip, controls, style)
+                .map_err(EguiTextCommandSurfaceRootError::Serialization)?;
+            clip = rendered.image_clip;
+            output.navigation_submissions.extend(rendered.submissions);
+            plan = Some(rendered.plan);
+        }
+        output.navigation_submissions.extend(preview.input.register(
+            ui,
+            viewport.regions.as_ref(),
+            clip,
+            preview.back_to_top_visible,
+        ));
+        Ok(plan)
     }
     fn render_breadcrumb_projection(
         &mut self,

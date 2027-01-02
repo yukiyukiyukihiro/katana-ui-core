@@ -56,6 +56,9 @@ pub(super) fn action_for_event(
         egui::Event::Paste(_) => {
             TextSurfaceAction::ClipboardRequest(TextSurfaceClipboardOperation::Paste)
         }
+        egui::Event::PasteImage(_) => {
+            TextSurfaceAction::ClipboardRequest(TextSurfaceClipboardOperation::Paste)
+        }
         egui::Event::Text(text) if text != "\n" && text != "\r" => {
             TextSurfaceAction::TextArea(TextAreaAction::Type(text))
         }

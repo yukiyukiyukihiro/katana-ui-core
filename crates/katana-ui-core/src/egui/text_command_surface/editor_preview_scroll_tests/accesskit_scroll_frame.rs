@@ -30,12 +30,15 @@ pub(super) fn frame(
             ..Default::default()
         },
         |ui| {
-            result = layout(
-                ui,
-                egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(PREVIEW_WIDTH, 100.0)),
-                lease,
-                "same-image",
-            );
+            let rect =
+                egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(PREVIEW_WIDTH, 100.0));
+            result = layout(ui, rect, lease, "same-image");
+            if result
+                .as_ref()
+                .is_some_and(|scroll| scroll.back_to_top_visible)
+            {
+                register_back_to_top(ui, rect, scroll_id(ui));
+            }
         },
     );
     result

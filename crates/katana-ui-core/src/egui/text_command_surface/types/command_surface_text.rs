@@ -119,6 +119,7 @@ impl EguiTextCommandSurfaceOutput {
     ) -> Self {
         Self {
             selection_dialog: None,
+            viewport: Default::default(),
             navigation_submissions: Vec::new(),
             root_bounds,
             text,

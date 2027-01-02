@@ -88,7 +88,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
-      - uses: taiki-e/install-action@84abd21fd992bbcd3670d79c4b4f960a701613f0 # just
+      - uses: taiki-e/install-action@8496ada853100af928149fb37960070fc71afd67 # just
       - run: just check-types
       - run: python3 scripts/maintenance/cargo_guard.py try-run -- bash scripts/maintenance/run-resource-command.sh . 1 cargo build --release -p katana-ui-core -p katana-ui-core-native-ime-evidence --features katana-ui-core/native-ime-evidence --locked
 
@@ -147,7 +147,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
       - name: Install just for scoped contracts
         if: needs.validation-scope.outputs.scope == 'automation'
-        uses: taiki-e/install-action@84abd21fd992bbcd3670d79c4b4f960a701613f0 # just
+        uses: taiki-e/install-action@8496ada853100af928149fb37960070fc71afd67 # just
       - name: Recheck scoped source and validation contract
         shell: bash
         env:

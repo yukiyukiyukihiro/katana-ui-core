@@ -1,62 +1,8 @@
 use super::{
-    ALPHA_CHANNEL_INDEX, Digest, EditorPreviewRootOutput, EditorViewportLayout,
-    EditorViewportProjectionLease, NavigationPainter, RGBA_CHANNEL_COUNT, SPLIT_HANDLE_WIDTH,
-    Sha256, TextCommandSurfaceStyle, TextSurfacePaintPlan, clamp_split_ratio_percent, fitted_rect,
-    preview_paint_plan, retain_preview_texture,
+    ALPHA_CHANNEL_INDEX, Digest, EditorPreviewRootOutput, EditorViewportProjectionLease,
+    NavigationPainter, RGBA_CHANNEL_COUNT, Sha256, TextCommandSurfaceStyle, TextSurfacePaintPlan,
+    fitted_rect, preview_paint_plan, retain_preview_texture,
 };
-
-pub(in super::super) fn layout(
-    ui: &mut egui::Ui,
-    body: egui::Rect,
-    lease: &mut EditorViewportProjectionLease,
-) -> EditorViewportLayout {
-    let available_width = (body.width() - SPLIT_HANDLE_WIDTH).max(2.0);
-    let mut document_width = available_width * f32::from(lease.split_ratio_percent) / 100.0;
-    let handle = egui::Rect::from_min_size(
-        egui::pos2(body.min.x + document_width, body.min.y),
-        egui::vec2(SPLIT_HANDLE_WIDTH, body.height()),
-    );
-    let response = ui.interact(
-        handle,
-        ui.make_persistent_id("kuc.generic-editor-split"),
-        egui::Sense::click_and_drag(),
-    );
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Slider, true, "Editor split"));
-    if response.drag_started() || response.clicked() {
-        response.request_focus();
-    }
-    if response.dragged() {
-        let percent =
-            ((document_width + response.drag_delta().x) / available_width * 100.0).round() as i32;
-        lease.split_ratio_percent = clamp_split_ratio_percent(percent);
-        document_width = available_width * f32::from(lease.split_ratio_percent) / 100.0;
-    }
-    if response.has_focus() {
-        let delta = ui.input(|input| {
-            if input.key_pressed(egui::Key::ArrowLeft) {
-                -1
-            } else if input.key_pressed(egui::Key::ArrowRight) {
-                1
-            } else {
-                0
-            }
-        });
-        if delta != 0 {
-            lease.split_ratio_percent =
-                clamp_split_ratio_percent(i32::from(lease.split_ratio_percent) + delta);
-            document_width = available_width * f32::from(lease.split_ratio_percent) / 100.0;
-        }
-    }
-    let document =
-        egui::Rect::from_min_size(body.min, egui::vec2(document_width.max(1.0), body.height()));
-    let preview = egui::Rect::from_min_max(
-        egui::pos2(document.max.x + SPLIT_HANDLE_WIDTH, body.min.y),
-        body.max,
-    );
-    ui.painter()
-        .rect_filled(handle, 0.0, ui.visuals().widgets.inactive.bg_fill);
-    EditorViewportLayout { document, preview }
-}
 
 pub(in super::super) fn render_preview(
     ui: &mut egui::Ui,
@@ -99,6 +45,8 @@ pub(in super::super) fn render_preview(
         style,
     )?;
     Ok(EditorPreviewRootOutput {
+        input: super::super::preview_regions::ImageInput::new(ui, rect, destination),
+        source: scroll.as_ref().and_then(|s| s.source),
         scroll_offset: scroll.as_ref().map_or(0.0, |scroll| scroll.offset),
         back_to_top_visible: scroll
             .as_ref()

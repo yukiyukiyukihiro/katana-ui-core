@@ -1,6 +1,11 @@
 use super::root::EguiTextCommandSurfaceRootOutput;
 
 impl EguiTextCommandSurfaceRootOutput {
+    #[must_use]
+    pub fn editor_viewport(&self) -> super::EditorViewportSnapshot {
+        self.viewport
+    }
+
     /// プレビューの現在位置。スクロール構成を持たない場合も位置は0となる。
     #[must_use]
     pub fn preview_scroll_offset(&self) -> Option<f32> {

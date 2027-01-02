@@ -138,6 +138,10 @@ fn published_root_wheel_routes_only_to_the_hovered_document_or_preview() {
     let preview_point = egui::pos2(700.0, 300.0);
 
     let (document_scrolled, _) = frame(&context, &mut root, wheel_at(document_point, -80.0));
+    assert_eq!(
+        document_scrolled.editor_viewport().document_scroll_change,
+        Some(katana_ui_core::egui::text_command_surface::EditorViewportInput::User)
+    );
     forward(&document_scrolled);
     assert!(contains_document_scroll(&text_events.borrow()));
     text_events.borrow_mut().clear();

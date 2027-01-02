@@ -162,6 +162,11 @@ impl std::fmt::Debug for EguiTextCommandSurfaceHostRootFrame {
 
 impl EguiTextCommandSurfaceHostRootFrame {
     #[must_use]
+    pub fn editor_viewport(&self) -> crate::egui::text_command_surface::EditorViewportSnapshot {
+        self.output.editor_viewport()
+    }
+
+    #[must_use]
     pub fn preview_scroll_offset(&self) -> Option<f32> {
         self.output.preview_scroll_offset()
     }

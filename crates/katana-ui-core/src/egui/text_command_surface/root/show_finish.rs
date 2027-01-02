@@ -35,6 +35,13 @@ impl EguiTextCommandSurfaceRoot {
             &context,
         );
         let mut plans = output.artifact_paint_plans()?;
+        let split = output
+            .viewport
+            .handle
+            .map(|handle| super::super::editor_viewport_render::handle_plan(ui, handle));
+        if let Some(plan) = &split {
+            plans.push(crate::egui::artifact_compositor::ArtifactPaintPlanRef::TextSurface(plan));
+        }
         projections.append_to(&mut plans);
         let composite = ArtifactCompositor::compose(ArtifactCompositeRequest {
             canvas: ArtifactCanvasBounds::new(output.root_bounds),
@@ -103,6 +110,7 @@ fn closed_output(
         .as_ref()
         .is_some_and(|value| value.record.is_some() && value.artifact.is_some());
     EguiTextCommandSurfaceRootOutput {
+        viewport: output.viewport,
         preview_scroll_offset: output.preview_scroll_offset(),
         preview_back_to_top_visible: output.preview_back_to_top_visible(),
         evidence_text: output.text,

@@ -5,12 +5,12 @@ use crate::molecule::{
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
-const MILLISECONDS_PER_SECOND: f64 = 1000.0;
+#[path = "preview_controls_state/hover.rs"]
+mod hover;
 const PANEL_MIN_WIDTH: u16 = 160;
 const PANEL_MAX_WIDTH: u16 = 300;
 pub(super) const PANEL_WIDTH: u16 = 240;
 pub(super) const PANEL_STRIP_HEIGHT: f32 = 30.0;
-
 pub(super) fn panel_bounds(bounds: egui::Rect) -> egui::Rect {
     egui::Rect::from_min_max(
         egui::pos2(
@@ -23,7 +23,6 @@ pub(super) fn panel_bounds(bounds: egui::Rect) -> egui::Rect {
         ),
     )
 }
-
 pub(super) fn blocks_preview_scroll(ui: &egui::Ui, bounds: egui::Rect) -> bool {
     let id = ui.make_persistent_id("kuc.preview.controls.state");
     ui.ctx()
@@ -32,7 +31,6 @@ pub(super) fn blocks_preview_scroll(ui: &egui::Ui, bounds: egui::Rect) -> bool {
             state.open_key.is_some() && ui.rect_contains_pointer(panel_bounds(bounds))
         })
 }
-
 #[derive(Clone)]
 pub(super) struct PreviewPanelState {
     pub(super) panel: CollapsiblePanel,
@@ -42,10 +40,9 @@ pub(super) struct PreviewPanelState {
     pub(super) suppressed: Option<String>,
     pub(super) expanded: BTreeSet<Vec<String>>,
     pub(super) selected: Option<super::NavigationTarget>,
-    outline_scroll_identity: Option<u64>,
+    pub(super) outline_scroll_identity: Option<u64>,
     outline_scroll_offsets: BTreeMap<String, f32>,
-    last_time: Option<f64>,
-    pending_hover_elapsed_ms: u16,
+    pub(super) pending_hover_deadline: Option<Duration>,
 }
 impl Default for PreviewPanelState {
     fn default() -> Self {
@@ -71,12 +68,19 @@ impl Default for PreviewPanelState {
             selected: None,
             outline_scroll_identity: None,
             outline_scroll_offsets: BTreeMap::new(),
-            last_time: None,
-            pending_hover_elapsed_ms: 0,
+            pending_hover_deadline: None,
         }
     }
 }
 impl PreviewPanelState {
+    pub(super) fn reproject(&mut self, identity: u64) {
+        /* WHY: モーダル背面の描画対象を保持し、旧投影の固定・抑止・保留中の入力だけを引き継がない。 */
+        *self = Self {
+            open_key: self.open_key.take(),
+            outline_scroll_identity: Some(identity),
+            ..Self::default()
+        };
+    }
     pub(super) fn outline_scroll_offset(&mut self, identity: u64, operation: &str) -> f32 {
         self.retain_outline_identity(identity);
         self.outline_scroll_offsets
@@ -104,6 +108,7 @@ impl PreviewPanelState {
     }
 
     pub(super) fn open(&mut self, key: String, pinned: bool) {
+        self.pending_hover_deadline = None;
         self.open_key = Some(key);
         self.panel
             .apply_action(CollapsiblePanelAction::SetMode(PanelMode::Expanded));
@@ -115,9 +120,11 @@ impl PreviewPanelState {
     }
     pub(super) fn close(&mut self) {
         self.suppressed.clone_from(&self.hovered_key);
+        self.pending_hover_deadline = None;
         self.open_key = None;
         self.panel
             .apply_action(CollapsiblePanelAction::SetMode(PanelMode::Collapsed));
+        self.panel.apply_action(CollapsiblePanelAction::Unpin);
         self.hover
             .apply_hover_card_action(HoverCardAction::AnchorPointerLeft);
     }
@@ -126,56 +133,16 @@ impl PreviewPanelState {
         hovered: Option<String>,
         inside_panel: bool,
         time: f64,
-        delay: u16,
+        initial_delay: u16,
+        adjacent_delay: Option<u16>,
     ) -> Option<Duration> {
-        let elapsed = self.last_time.map_or(0, |last| {
-            ((time - last).max(0.0) * MILLISECONDS_PER_SECOND).min(f64::from(u16::MAX)) as u16
-        });
-        self.last_time = Some(time);
-        if hovered.as_ref() != self.suppressed.as_ref() {
-            self.suppressed = None;
-        }
-        let changed = hovered != self.hovered_key;
-        if changed {
-            self.pending_hover_elapsed_ms = 0;
-            self.hovered_key.clone_from(&hovered);
-            self.hover = HoverCard::new("preview outline").open_delay_ms(delay);
-            if hovered.is_some() {
-                self.hover
-                    .apply_hover_card_action(HoverCardAction::AnchorPointerEntered);
-            }
-        }
-        let timer_elapsed = if changed { 0 } else { elapsed };
-        if inside_panel {
-            self.hover
-                .apply_hover_card_action(HoverCardAction::CardPointerEntered);
-        } else if hovered.is_none() {
-            self.hover
-                .apply_hover_card_action(HoverCardAction::AnchorPointerLeft);
-        } else {
-            self.pending_hover_elapsed_ms =
-                self.pending_hover_elapsed_ms.saturating_add(timer_elapsed);
-            self.hover
-                .apply_hover_card_action(HoverCardAction::TimerElapsed(timer_elapsed));
-        }
-        if !self.panel.state().pinned {
-            if self.hover.is_open() && hovered.is_some() && self.suppressed.is_none() {
-                if let Some(key) = hovered.as_ref() {
-                    self.open(key.clone(), false);
-                }
-            } else if !self.hover.is_open() && !inside_panel {
-                self.open_key = None;
-            }
-        }
-        (!self.panel.state().pinned
-            && !inside_panel
-            && hovered.is_some()
-            && self.suppressed.is_none()
-            && !self.hover.is_open())
-        .then(|| {
-            let remaining = delay.saturating_sub(self.pending_hover_elapsed_ms);
-            Duration::from_millis(u64::from(remaining))
-        })
-        .filter(|remaining| !remaining.is_zero())
+        hover::update(
+            self,
+            hovered,
+            inside_panel,
+            time,
+            initial_delay,
+            adjacent_delay,
+        )
     }
 }

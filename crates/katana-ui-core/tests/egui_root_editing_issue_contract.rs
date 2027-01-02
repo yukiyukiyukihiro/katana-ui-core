@@ -45,6 +45,8 @@ mod deletion;
 
 #[path = "egui_root_editing_issue_contract/document.rs"]
 mod document;
+#[path = "egui_root_editing_issue_contract/viewport_input.rs"]
+mod viewport_input;
 use document::assert_final_edit;
 
 #[path = "egui_root_editing_issue_contract/lease.rs"]

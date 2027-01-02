@@ -11,6 +11,7 @@ mod context_menu_enabled_resolver;
 mod editor_preview_scroll;
 mod editor_viewport_projection_lease;
 mod editor_viewport_render;
+mod editor_viewport_state;
 mod host_root;
 mod model;
 mod navigation_paint;
@@ -22,6 +23,7 @@ mod preview_controls_state;
 mod preview_observation;
 mod preview_outline_render;
 mod preview_outline_scroll;
+mod preview_regions;
 #[path = "text_command_surface/root.rs"]
 mod root;
 mod sanitized_document_root;
@@ -56,6 +58,9 @@ pub(crate) use context_menu_enabled_resolver::ContextMenuEnabledResolver;
 pub use editor_viewport_projection_lease::{
     EditorViewportProjectionError, EditorViewportProjectionLease,
 };
+pub use editor_viewport_state::{
+    EditorSplitAxis, EditorViewportInput, EditorViewportLayoutMode, EditorViewportSnapshot,
+};
 pub use host_root::{
     EguiTextCommandSurfaceCommandFamilyProjection, EguiTextCommandSurfaceHostProjectionEncoder,
     EguiTextCommandSurfaceHostProjectionLease, EguiTextCommandSurfaceHostRoot,
@@ -71,6 +76,7 @@ pub use ordered_history_port::{
     KucOrderedHistoryDelivery, KucOrderedHistoryPort, KucOrderedHistoryPortError,
     KucOrderedHistoryRequest, KucOrderedHistoryResponse,
 };
+pub use preview_regions::{PreviewRegion, PreviewRegionsProjectionLease};
 /// A generic, one-shot host effect deferred until root event dispatch completes.
 pub use root::KucOpaqueHostEffectBatch;
 /// An opaque error returned by a generic host effect boundary.

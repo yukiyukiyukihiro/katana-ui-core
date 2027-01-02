@@ -40,6 +40,7 @@ pub struct EguiTextCommandSurfaceRoot {
 /// The only frame data exposed by the retained root.
 #[derive(Debug)]
 pub struct EguiTextCommandSurfaceRootOutput {
+    pub(crate) viewport: super::super::EditorViewportSnapshot,
     pub(crate) preview_scroll_offset: Option<f32>,
     pub(crate) preview_back_to_top_visible: bool,
     pub(super) frame: EguiTextCommandSurfaceRootFrame,
