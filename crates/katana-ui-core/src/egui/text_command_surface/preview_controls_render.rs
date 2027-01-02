@@ -15,6 +15,7 @@ use crate::egui::text_surface::TextSurfacePaintPlan;
 use crate::molecule::CollapsiblePanelAction;
 
 pub(super) struct PreviewControlsOutput {
+    pub(super) image_clip: egui::Rect,
     pub(super) plan: TextSurfacePaintPlan,
     pub(super) submissions: Vec<NavigationSubmission>,
 }

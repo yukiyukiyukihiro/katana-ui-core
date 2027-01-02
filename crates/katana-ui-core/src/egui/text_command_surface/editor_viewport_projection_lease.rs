@@ -6,6 +6,9 @@ const MAX_SPLIT_RATIO_PERCENT: u8 = 90;
 
 /// Consuming, non-wire projection for the generic editor preview viewport.
 pub struct EditorViewportProjectionLease {
+    pub(super) mode: super::EditorViewportLayoutMode,
+    pub(super) regions: Option<super::PreviewRegionsProjectionLease>,
+    pub(super) requested_scroll: std::cell::Cell<Option<u32>>,
     pub(super) preview: UiImageSurfaceProps,
     pub(super) split_ratio_percent: u8,
     pub(super) controls: Option<super::PreviewControlsProjectionLease>,
@@ -16,11 +19,34 @@ impl EditorViewportProjectionLease {
     #[must_use]
     pub fn new(preview: UiImageSurfaceProps) -> Self {
         Self {
+            mode: super::EditorViewportLayoutMode::default(),
+            regions: None,
+            requested_scroll: std::cell::Cell::new(None),
             preview,
             split_ratio_percent: DEFAULT_SPLIT_RATIO_PERCENT,
             scroll_threshold: None,
             controls: None,
         }
+    }
+
+    /// 分割比は並び順にかかわらずハンドルを除いた長さに対する本文の割合。
+    #[must_use]
+    pub fn with_layout(mut self, mode: super::EditorViewportLayoutMode) -> Self {
+        self.mode = mode;
+        self
+    }
+
+    /// スクロール対応画像に表示座標の縦位置を一度だけ投影する。
+    #[must_use]
+    pub fn with_preview_scroll_offset(self, offset: u32) -> Self {
+        self.requested_scroll.set(Some(offset));
+        self
+    }
+
+    #[must_use]
+    pub fn with_regions(mut self, regions: super::PreviewRegionsProjectionLease) -> Self {
+        self.regions = Some(regions);
+        self
     }
 
     /// プレビューを原寸スクロール表示にし、指定距離を超えると先頭へ戻る操作を出す。

@@ -138,6 +138,7 @@ pub struct EguiTextCommandSurfaceOutput {
     pub(crate) tab_strip: Option<super::tab_strip_retained::TabStripRootOutput>,
     pub(crate) status_bar: Option<crate::egui::status_bar::EguiStatusBarOutput>,
     pub(crate) diagnostics_list: Option<crate::egui::diagnostics_list::EguiDiagnosticsListOutput>,
+    pub(crate) viewport: super::EditorViewportSnapshot,
     pub(crate) preview: Option<super::editor_viewport_render::EditorPreviewRootOutput>,
     pub(crate) navigation_submissions: Vec<super::navigation_projection::NavigationSubmission>,
     pub(crate) accesskit_evidence: Vec<crate::egui::accesskit_frame::AccessKitEvidence>,

@@ -6,6 +6,7 @@ mod controlled_scroll;
 mod events;
 mod gutter_icon;
 mod gutter_interaction;
+mod hidden;
 mod keyboard;
 mod measurement;
 mod model;

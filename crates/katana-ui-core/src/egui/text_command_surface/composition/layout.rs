@@ -7,6 +7,7 @@ const SOURCE_ADDRESS_HEIGHT_PX: f32 = 36.0;
 const STATUS_BAR_HEIGHT_PX: f32 = 28.0;
 
 pub(super) struct CompositionPresence {
+    pub document: bool,
     pub tab_strip: bool,
     pub status_bar: bool,
     pub diagnostics_height: f32,
@@ -38,7 +39,8 @@ impl EguiTextCommandSurfaceAdapter {
         style: &TextCommandSurfaceStyle,
         presence: CompositionPresence,
     ) -> Result<CompositionLayout, EguiTextCommandSurfaceError> {
-        let search_visible = surface.search.is_some() && !surface.search_closed_by_interaction;
+        let search_visible =
+            presence.document && surface.search.is_some() && !surface.search_closed_by_interaction;
         let heights = self.measure_heights(ui, surface, style, presence, search_visible)?;
         Ok(CompositionLayout::rows(
             ui.available_rect_before_wrap(),

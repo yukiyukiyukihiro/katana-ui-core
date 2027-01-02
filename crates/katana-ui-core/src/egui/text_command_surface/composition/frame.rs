@@ -27,6 +27,7 @@ pub(super) struct CompositionMounts<'a> {
 pub(super) struct CompositionFrame<'a> {
     layout: CompositionLayout,
     mounts: CompositionMounts<'a>,
+    viewport: super::super::EditorViewportSnapshot,
     text_rect: egui::Rect,
     preview_rect: Option<(egui::Rect, &'a mut EditorViewportProjectionLease)>,
     tab_strip: Option<TabStripRootOutput>,

@@ -22,15 +22,35 @@ const RGBA_CHANNEL_COUNT: usize = 4;
 const ALPHA_CHANNEL_INDEX: usize = 3;
 
 pub(super) struct EditorViewportLayout {
+    pub(super) handle: Option<egui::Rect>,
+    pub(super) input: Option<super::EditorViewportInput>,
     pub(super) document: egui::Rect,
     pub(super) preview: egui::Rect,
 }
 
 #[derive(Debug)]
 pub(crate) struct EditorPreviewRootOutput {
+    pub(super) input: super::preview_regions::ImageInput,
+    pub(super) source: Option<super::EditorViewportInput>,
     pub(super) paint_plan: TextSurfacePaintPlan,
     pub(super) scroll_offset: f32,
     pub(super) back_to_top_visible: bool,
+}
+
+pub(super) fn handle_plan(ui: &egui::Ui, handle: egui::Rect) -> TextSurfacePaintPlan {
+    let bounds = ui_rect(handle);
+    TextSurfacePaintPlan {
+        surface_bounds: bounds,
+        viewport_bounds: bounds,
+        operations: vec![TextSurfacePaintOperation {
+            layer: EguiTextSurfaceDrawLayer::Background,
+            clip_bounds: bounds,
+            kind: TextSurfacePaintOperationKind::Fill {
+                bounds,
+                color_rgba: ui.visuals().widgets.inactive.bg_fill.to_array(),
+            },
+        }],
+    }
 }
 
 fn retain_preview_texture(
@@ -131,4 +151,6 @@ mod scroll_tests;
 
 #[path = "editor_viewport_render/preview_paint.rs"]
 mod preview_paint;
-pub(super) use preview_paint::{layout, render_preview};
+pub(super) use preview_paint::render_preview;
+mod split;
+pub(super) use split::layout;

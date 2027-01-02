@@ -21,7 +21,7 @@ pub struct EguiTextSurfaceAdapter {
     pub(super) rasterizer: PlatformTextRasterizer,
     pub(super) svg_rasterizer: UiSvgRasterizer,
     pub(super) textures: RgbaTextureCache,
-    pub(super) pending_focus_request: Option<bool>,
+    pub(super) pending_focus_request: Option<(Option<egui::Id>, bool)>,
     pub(super) pointer_exclusion_bounds: Vec<crate::render_model::UiRect>,
     pub(super) replay_slot: egui::Id,
     pub(super) metrics: SharedTextMetrics,

@@ -38,7 +38,7 @@ impl PlatformTextRasterizer {
         self.stats.cache_entries = self.cache.len();
     }
 
-    pub(super) fn report(&self, cache_hit: bool) -> PlatformTextRasterReport {
+    pub(crate) fn report(&self, cache_hit: bool) -> PlatformTextRasterReport {
         let emoji_face = self.catalog.emoji_face().clone();
         PlatformTextRasterReport {
             resolved_emoji_font_family: emoji_face.resolved_family().map(str::to_string),

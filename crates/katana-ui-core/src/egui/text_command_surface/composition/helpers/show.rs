@@ -10,6 +10,7 @@ pub(in super::super) fn finish_root_output(
     text: EguiTextSurfaceOutput,
     mut children: RootChildOutputs,
     tab_strip: Option<super::super::super::tab_strip_retained::TabStripRootOutput>,
+    document_visible: bool,
 ) -> EguiTextCommandSurfaceOutput {
     children.ordered_artifacts = super::super::super::artifact::artifact_order_for_root(
         super::super::super::artifact::RootArtifactChildren {
@@ -37,6 +38,11 @@ pub(in super::super) fn finish_root_output(
             preview: children.preview.is_some(),
         },
     );
+    if !document_visible {
+        children
+            .ordered_artifacts
+            .retain(|c| *c != super::super::super::types::EguiTextCommandSurfaceChild::Text);
+    }
     EguiTextCommandSurfaceOutput::from_root(root, text, children).with_tab_strip(tab_strip)
 }
 

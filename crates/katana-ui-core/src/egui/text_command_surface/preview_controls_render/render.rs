@@ -18,6 +18,7 @@ impl<'a> ControlsFrame<'a> {
         let Some(operation) = operation else {
             return Ok(());
         };
+        self.output.image_clip.min.x = self.panel_bounds.right();
         NavigationPainter::background(
             self.ui,
             &mut self.output.plan,
@@ -57,8 +58,14 @@ impl<'a> ControlsFrame<'a> {
         } else {
             "固定"
         };
-        let response = control(self.ui, bounds, ("pin", key, self.lease.identity), label);
-        if activated(self.ui, &response) {
+        let response = control(
+            self.ui,
+            bounds,
+            ("pin", key, self.lease.identity),
+            label,
+            true,
+        );
+        if activated(self.ui, &response, true) {
             self.state
                 .panel
                 .apply_action(if self.state.panel.state().pinned {
@@ -95,18 +102,29 @@ pub(super) fn control(
     bounds: egui::Rect,
     identity: (&str, &str, u64),
     label: &str,
+    enabled: bool,
 ) -> egui::Response {
     let response = ui.interact(
         bounds,
         ui.make_persistent_id(("kuc.preview.control", identity)),
-        egui::Sense::click(),
+        if enabled {
+            egui::Sense::click()
+        } else {
+            egui::Sense::hover()
+        },
     );
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    let enabled = enabled && response.enabled();
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
+    if !enabled {
+        ui.ctx()
+            .accesskit_node_builder(response.id, |node| node.set_disabled());
+    }
     response
 }
 
-pub(super) fn activated(ui: &egui::Ui, response: &egui::Response) -> bool {
-    response.enabled()
+pub(super) fn activated(ui: &egui::Ui, response: &egui::Response, enabled: bool) -> bool {
+    enabled
+        && response.enabled()
         && (response.clicked()
             || ui.input(|input| {
                 input.has_accesskit_action_request(response.id, egui::accesskit::Action::Click)
